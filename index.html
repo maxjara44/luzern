@@ -2220,7 +2220,9 @@ function scoutCard(a){
     </div>
   </div>`;
 }
-const FDEF = { q: "", maxRent: "", minRooms: "", maxWalk: "", maxPt: "", move: "any", balcony: false, view: false, minScore: 0, src: "all", hideSl: false, unknown: true, sort: "score", dir: -1, crit: ORDER.slice() };
+const plzOf = a => { const z = String(a.zip || "").match(/\b\d{4}\b/) || String(a.address || "").match(/\b(6\d{3})\b/); return z ? z[0] : ""; };
+const placeOf = a => { if (a.city) return a.city; const m = String(a.address || "").match(/\b6\d{3}\s+([^,]+)/); return m ? m[1].trim() : ""; };
+const FDEF = { zips: [], q: "", maxRent: "", minRooms: "", maxWalk: "", maxPt: "", move: "any", balcony: false, view: false, minScore: 0, src: "all", hideSl: false, unknown: true, sort: "score", dir: -1, crit: ORDER.slice() };
 let F = Object.assign({}, FDEF, store.get("luzern-scout-filter", {}));
 const saveF = () => store.set("luzern-scout-filter", F);
 const critScore = a => { const j = judge(a); return F.crit.filter(k => j[k] === "g").length; };
@@ -2248,6 +2250,7 @@ function passes(a){
   if (F.move === "gy" && (mv === "n" ? !u : mv === "r")) return false;
   if (F.balcony && (a.balcony == null ? !u : !a.balcony)) return false;
   if (F.view && (a.view == null ? !u : !a.view)) return false;
+  if (F.zips && F.zips.length && !F.zips.includes(plzOf(a))) return false;
   if (critScore(a) < F.minScore) return false;
   if (F.src === "scout" && !isScout(a)) return false;
   if (F.src === "mine" && isScout(a)) return false;
@@ -2266,7 +2269,7 @@ function sortPool(list){
 }
 const opt = (v, label, cur) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${label}</option>`;
 function renderFilters(){
-  const act = ["q","maxRent","minRooms","maxWalk","maxPt"].filter(k => F[k] !== "").length + (F.move !== "any") + F.balcony + F.view + (F.minScore > 0) + (F.src !== "all") + F.hideSl + (F.crit.length < ORDER.length);
+  const act = (F.zips && F.zips.length ? 1 : 0) + ["q","maxRent","minRooms","maxWalk","maxPt"].filter(k => F[k] !== "").length + (F.move !== "any") + F.balcony + F.view + (F.minScore > 0) + (F.src !== "all") + F.hideSl + (F.crit.length < ORDER.length);
   const wasOpen = $("#sfilters details") ? $("#sfilters details").open : innerWidth > 760;
   $("#sfilters").innerHTML = `<details ${wasOpen ? "open" : ""}><summary>Filters &amp; sort${act ? ` · ${act} active` : ""} · ${esc(SORTS[F.sort].label)}</summary>
     <div class="frow" style="margin-top:12px">
@@ -2289,6 +2292,7 @@ function renderFilters(){
       <button class="btn sec sm" id="sf-dir" title="Reverse order">${F.dir > 0 ? "↑ Low to high" : "↓ High to low"}</button>
       <button class="linkbtn" id="sf-reset">Reset</button>
     </div>
+    <div class="frow crit"><span>Postal code:</span>${(() => { const c = {}, nm = {}; ANY().filter(a => !removed.has(a.id)).forEach(a => { const z = plzOf(a) || "?"; c[z] = (c[z] || 0) + 1; if (!nm[z] && placeOf(a)) nm[z] = placeOf(a); }); return Object.keys(c).sort().map(z => `<button class="cchip ${(F.zips || []).includes(z) ? "on" : ""}" data-zip="${esc(z)}">${z === "?" ? "Unknown" : esc(z)}${nm[z] ? " " + esc(nm[z]) : ""} <small style="opacity:.6">· ${c[z]}</small></button>`).join(""); })()}${(F.zips || []).length ? `<button class="linkbtn" data-zip-clear>All</button>` : ""}</div>
     <div class="frow crit"><span>Count these criteria:</span>${ORDER.map(k => `<button class="cchip ${F.crit.includes(k) ? "on" : ""}" data-crit="${k}" title="${esc(RULES[k].text)}">${RULES[k].label}</button>`).join("")}</div></details>`;
   const f = $("#sfilters");
   ["q", "maxRent"].forEach(k => { const i = f.querySelector("#sf-" + k); i.oninput = () => { F[k] = i.value.trim(); saveF(); renderScoutList(); }; i.onchange = () => renderFilters(); });
@@ -2297,6 +2301,8 @@ function renderFilters(){
   f.querySelector("#sf-sort").onchange = e => { F.sort = e.target.value; F.dir = SORTS[F.sort].def; saveF(); renderFilters(); renderScoutList(); };
   f.querySelector("#sf-dir").onclick = () => { F.dir = -F.dir; saveF(); renderFilters(); renderScoutList(); };
   f.querySelector("#sf-reset").onclick = () => { F = Object.assign({}, FDEF, { crit: ORDER.slice() }); saveF(); renderFilters(); renderScoutList(); };
+  f.querySelectorAll("[data-zip]").forEach(b => b.onclick = () => { const z = b.dataset.zip === "?" ? "" : b.dataset.zip; F.zips = (F.zips || []).includes(z) ? F.zips.filter(x => x !== z) : (F.zips || []).concat(z); saveF(); renderFilters(); renderScoutList(); });
+  const zc = f.querySelector("[data-zip-clear]"); if (zc) zc.onclick = () => { F.zips = []; saveF(); renderFilters(); renderScoutList(); };
   f.querySelectorAll("[data-crit]").forEach(b => b.onclick = () => { const k = b.dataset.crit; F.crit = F.crit.includes(k) ? F.crit.filter(x => x !== k) : ORDER.filter(x => F.crit.includes(x) || x === k); F.minScore = Math.min(F.minScore, F.crit.length); saveF(); renderFilters(); renderScoutList(); });
 }
 function renderScout(){
