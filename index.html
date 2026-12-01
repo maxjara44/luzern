@@ -953,6 +953,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .rbtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--hair);background:#fff;cursor:pointer;font-size:15px;color:var(--ink2)}
   .rbtn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
   .rbtn:disabled{opacity:.3;cursor:default}
+  .lb{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;touch-action:pan-y}
+  .lb.on{display:flex}
+  .lb img{max-width:96vw;max-height:86vh;object-fit:contain;border-radius:6px;user-select:none;-webkit-user-drag:none}
+  .lb.plan img{background:#fff}
+  .lbb{position:absolute;border:0;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;border-radius:50%;width:48px;height:48px;font-size:30px;line-height:1;display:grid;place-items:center}
+  .lbb:hover{background:rgba(255,255,255,.28)}
+  .lbx{top:max(14px,env(safe-area-inset-top));right:14px}
+  .lbp{left:14px;top:50%;transform:translateY(-50%)}.lbn{right:14px;top:50%;transform:translateY(-50%)}
+  .lbc{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#ddd;font-size:14px;padding:0 70px}
+  @media (max-width:600px){.lbp,.lbn{display:none}}
+  .slide{pointer-events:none}.slide.on{pointer-events:auto}
+  .slide img{cursor:zoom-in}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1122,6 +1134,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="sb" id="auth-form"><div class="f full"><label>Email</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
     <div class="sf"><button class="btn sec" data-close>Close</button><button class="btn" id="auth-go">Send link</button></div>
   </div>
+</div>
+
+<div class="lb" id="lb" aria-hidden="true">
+  <img id="lb-img" alt="">
+  <button class="lbb lbx" id="lb-x" aria-label="Close">×</button>
+  <button class="lbb lbp" id="lb-p" aria-label="Previous">‹</button>
+  <button class="lbb lbn" id="lb-n" aria-label="Next">›</button>
+  <div class="lbc" id="lb-c"></div>
 </div>
 
 <div class="toast" id="toast"><span id="toast-t"></span><button id="toast-b"></button></div>
@@ -1891,6 +1911,32 @@ function renderGallery(a){
   $("#gtabs").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { mode = b.dataset.m; idx = 0; renderGallery(a); });
 }
 function go(d, a){ idx = (idx + d + slides.length) % slides.length; renderGallery(a); }
+
+/* Lightbox: click a photo or plan to enlarge; arrows, Esc, swipe */
+let lbList = [], lbI = 0;
+function lbShow(){
+  const x = lbList[lbI]; $("#lb-img").src = x.src; $("#lb").classList.toggle("plan", x.plan);
+  $("#lb-c").textContent = `${lbI + 1} / ${lbList.length}${x.cap ? " · " + x.cap : ""}`;
+  $("#lb-p").style.visibility = $("#lb-n").style.visibility = lbList.length > 1 ? "" : "hidden";
+}
+function lbOpen(){
+  lbList = slides.map((x, i) => ({ i, src: x.kind === "photo" ? x.src : x.img, cap: x.cap || x.label || "", plan: x.kind === "plan" })).filter(x => x.src);
+  lbI = Math.max(0, lbList.findIndex(x => x.i === idx)); if (!lbList.length) return;
+  $("#lb").classList.add("on"); $("#lb").setAttribute("aria-hidden", "false"); lbShow();
+}
+const lbStep = d => { lbI = (lbI + d + lbList.length) % lbList.length; lbShow(); };
+function lbClose(){ $("#lb").classList.remove("on"); $("#lb").setAttribute("aria-hidden", "true"); const a = ANY().find(x => x.id === current); if (a && lbList[lbI]) { idx = lbList[lbI].i; renderGallery(a); } }
+document.addEventListener("click", e => { if (e.target.matches("#gal .slide.on img")) lbOpen(); });
+$("#lb-x").onclick = lbClose; $("#lb-p").onclick = () => lbStep(-1); $("#lb-n").onclick = () => lbStep(1);
+$("#lb").addEventListener("click", e => { if (e.target.id === "lb") lbClose(); });
+document.addEventListener("keydown", e => {
+  if (!$("#lb").classList.contains("on")) return;
+  if (e.key === "Escape") lbClose(); else if (e.key === "ArrowLeft") lbStep(-1); else if (e.key === "ArrowRight") lbStep(1); else return;
+  e.stopImmediatePropagation(); e.preventDefault();
+}, true);
+let lbX = null;
+$("#lb").addEventListener("touchstart", e => { lbX = e.touches[0].clientX; }, { passive: true });
+$("#lb").addEventListener("touchend", e => { if (lbX == null) return; const dx = e.changedTouches[0].clientX - lbX; lbX = null; if (Math.abs(dx) > 40) lbStep(dx < 0 ? 1 : -1); });
 
 function kpi(label, value, sub, c){
   return `<div class="kpi ${c && c !== "n" ? "k-" + c : ""}"><span>${label}${c ? dot(c) : ""}</span><b>${value}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
