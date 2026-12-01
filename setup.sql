@@ -32,3 +32,19 @@ alter publication supabase_realtime add table public.marks, public.listings;
 -- Table permissions (newer Supabase projects don't grant these automatically).
 grant select, insert, update, delete on public.marks, public.listings to authenticated;
 grant insert on public.listings to anon;
+
+-- Follow-ups for shortlisted flats (added 1 Dec 2026).
+create table if not exists public.actions (
+  id         uuid primary key default gen_random_uuid(),
+  listing_id text not null,
+  text       text not null,
+  owner      text,
+  due        date,
+  done       boolean not null default false,
+  created_at timestamptz not null default now(),
+  created_by text default auth.email()
+);
+alter table public.actions enable row level security;
+create policy "signed in: all on actions" on public.actions for all to authenticated using (true) with check (true);
+grant select, insert, update, delete on public.actions to authenticated;
+alter publication supabase_realtime add table public.actions;

@@ -911,6 +911,57 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast button{border:0;background:none;color:#64d2ff;font-weight:600;cursor:pointer;font-size:13.5px}
 
+  /* Scout + Shortlist */
+  .seg .cnt{font-size:11px;color:var(--muted);margin-left:2px}
+  .seg .cnt.new{background:var(--blue);color:#fff;border-radius:99px;padding:0 6px}
+  .vh{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .vh h2{font-size:28px;font-weight:700;letter-spacing:-.03em;margin:0}
+  .vh p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:70ch}
+  .runh{font-size:13px;font-weight:600;color:var(--muted);margin:22px 0 10px}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+  .scard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:12px;display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px}
+  .scard.sl{outline:2px solid var(--orange);outline-offset:-1px}
+  .scard img,.scard .ph{width:112px;height:96px;object-fit:cover;border-radius:12px;background:var(--bg2);display:grid;place-items:center;color:var(--muted)}
+  .scard .price{font-size:17px;font-weight:600;letter-spacing:-.02em;display:flex;align-items:center;gap:6px}
+  .scard .price small{font-size:12px;color:var(--muted);font-weight:400}
+  .scard h3{margin:1px 0 3px;font-size:13.5px;font-weight:500;color:var(--ink2);cursor:pointer}
+  .scard h3:hover{color:var(--blue)}
+  .scard .meta{font-size:12px;color:var(--muted)}
+  .srow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;grid-column:1/-1}
+  .btn.sl-on{background:#fdeee4;color:var(--orange)}
+  .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
+  details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
+  .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
+  .lcard .top{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px}
+  .lcard img,.lcard .ph{width:96px;height:80px;object-fit:cover;border-radius:10px;background:var(--bg2);display:grid;place-items:center;color:var(--muted)}
+  .acts h4{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--muted)}
+  .act{display:grid;grid-template-columns:22px minmax(0,1fr) 92px 140px 28px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair2)}
+  .act input[type=checkbox]{width:18px;height:18px;accent-color:var(--g)}
+  .act.done .at{color:var(--muted);text-decoration:line-through}
+  .act .at{font-size:14px;overflow-wrap:anywhere}
+  .act select,.act input[type=date],.addact input{font:inherit;font-size:13px;padding:6px 8px;border:1px solid var(--hair);border-radius:8px;background:#fff;min-width:0}
+  .act .due.late{color:var(--r);border-color:var(--r)}
+  .act .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1}
+  .act .x:hover{color:var(--r)}
+  .addact{display:flex;gap:8px;margin-top:10px}.addact input{flex:1;font-size:14px;padding:8px 10px}
+  .quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .quick button{border:1px solid var(--hair);background:#fff;border-radius:99px;padding:4px 10px;font-size:12px;color:var(--ink2);cursor:pointer}
+  .quick button:hover{border-color:var(--blue);color:var(--blue)}
+  .agenda{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:14px 18px;margin-bottom:18px}
+  .agenda h3{margin:0 0 8px;font-size:15px}
+  .agenda li{font-size:14px;margin:3px 0}.agenda ol{margin:0;padding-left:20px}
+  .agenda .late{color:var(--r);font-weight:600}
+  .warnbox{background:var(--y-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+  @media (max-width:760px){
+    nav{height:auto;flex-wrap:wrap;row-gap:8px;padding-top:8px;padding-bottom:8px}
+    nav .seg{order:3;width:100%;justify-content:space-between}
+    nav .seg button{flex:1;padding:6px 4px}
+    .navr{gap:6px}
+    .lcard{grid-template-columns:minmax(0,1fr)}
+    .act{grid-template-columns:22px minmax(0,1fr) 28px}
+    .act select,.act .due{grid-column:2/3}
+    .seg button{padding:6px 9px}
+  }
   @media (max-width:1050px){
     #overview.on{grid-template-columns:1fr;height:auto}
     .mapcard{height:55vh}
@@ -926,6 +977,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="seg" id="viewseg">
     <button data-v="overview" class="on">Overview</button>
     <button data-v="details">Details</button>
+    <button data-v="scout">Scout <span class="cnt" id="cnt-scout"></span></button>
+    <button data-v="shortlist">Shortlist <span class="cnt" id="cnt-short"></span></button>
   </div>
   <div class="navr"><button class="btn sm sec" id="syncbtn" title="Sync">Sign in to share</button><button class="btn sm" id="addbtn">+ Add option</button></div>
 </nav>
@@ -950,7 +1003,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       </div>
       <div class="floating legend">
         <span><i style="background:var(--g)"></i>Available</span>
-        <span><i style="background:var(--orange)"></i>Favourite</span>
+        <span><i style="background:var(--orange)"></i>Shortlisted</span>
         <span><i style="background:#aeaeb2"></i>Off market</span>
         <span><i style="background:transparent;outline:1.5px dashed var(--blue)"></i>Approx. location</span>
       </div>
@@ -981,6 +1034,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="tw"><table id="tbl"></table></div>
     <div class="legendrow" id="criteria"></div>
     <footer>Data from the listings as of the date above · Travel times are estimates to Luzern main station (HB)</footer>
+  </section>
+
+  <!-- SCOUT -->
+  <section id="scout" class="view">
+    <div class="vh"><div><h2>Scout results</h2><p id="scout-sub">Flats the scout found that match your criteria. Shortlist (♥) the ones worth a closer look: they get a letter, join the map and move to the Shortlist for follow-ups.</p></div></div>
+    <div id="scoutlist"></div>
+  </section>
+
+  <!-- SHORTLIST -->
+  <section id="shortlist" class="view">
+    <div class="vh"><div><h2>Shortlist</h2><p>Your hearted flats and what still has to happen for each of them. Follow-ups are shared between you two.</p></div></div>
+    <div id="shortbody"></div>
   </section>
 </div>
 
@@ -1025,7 +1090,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
 <div class="overlay" id="authov">
   <div class="sheet small">
-    <div class="sh"><div><h3 id="auth-t">Sign in to share the tracker</h3><p id="auth-p">Enter your email and we’ll send you a sign-in link. Favourites, removals and new options then sync live between Max and Mile.</p></div></div>
+    <div class="sh"><div><h3 id="auth-t">Sign in to share the tracker</h3><p id="auth-p">Enter your email and we’ll send you a sign-in link. Your shortlist, follow-ups and new options then sync live between Max and Mile.</p></div></div>
     <div class="sb" id="auth-form"><div class="f full"><label>Email</label><input id="auth-email" type="email" autocomplete="email" placeholder="you@example.com"></div></div>
     <div class="sf"><button class="btn sec" data-close>Close</button><button class="btn" id="auth-go">Send link</button></div>
   </div>
@@ -1571,10 +1636,14 @@ let removed = new Set(store.get("luzern-removed", []));
 let added = store.get("luzern-added", []);
 const saveAll = () => { store.set("luzern-favs", [...favs]); store.set("luzern-removed", [...removed]); store.set("luzern-added", added); };
 
-const ALL = () => BASE.concat(added);
+const isScout = a => a.source === "scout";
+const ANY = () => BASE.concat(added);
+const ALL = () => BASE.concat(added.filter(a => !isScout(a) || favs.has(a.id)));
+const SCOUT = () => added.filter(isScout);
+let actions = store.get("luzern-actions", []);
 const LIVE = () => ALL().filter(a => !removed.has(a.id));
 function nextLetter(){
-  const used = ALL().map(a => a.letter).concat(RETIRED_LETTERS);
+  const used = ANY().map(a => a.letter).filter(Boolean).concat(RETIRED_LETTERS);
   const seq = n => { let s = ""; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
   for (let i = 0; ; i++) if (!used.includes(seq(i))) return seq(i);
 }
@@ -1590,7 +1659,7 @@ const STATUS = { "available":["Available","b-ok"], "off-market":["Off market","b
 const isGone = a => a.status === "off-market" || a.status === "rejected";
 const cover = a => a.photos && a.photos[0] ? a.photos[0][0] : "";
 const badge = a => `<span class="badge ${(STATUS[a.status] || STATUS.added)[1]}">${(STATUS[a.status] || STATUS.added)[0]}</span>`;
-const letterEl = (a, cls = "") => `<span class="let ${isGone(a) ? "gone" : ""} ${cls}">${a.letter}</span>`;
+const letterEl = (a, cls = "") => `<span class="let ${isGone(a) ? "gone" : ""} ${cls}">${a.letter || "S"}</span>`;
 const yn = v => v === true ? "Yes" : v === false ? "No" : "Unknown";
 const fmtDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const availText = a => a.availType === "date" && a.availDate ? fmtDate(a.availDate) : a.availType === "imm" ? "Immediately" : a.availType === "arr" ? "By arrangement" : "Unknown";
@@ -1647,7 +1716,7 @@ function renderStats(){
     <div class="stat"><b>${LIVE().length}</b><span>Options</span></div>
     <div class="stat"><b>${live.length}</b><span>Available</span></div>
     <div class="stat"><b>${avg ? fmt(avg) : "—"}</b><span>Avg. rent CHF</span></div>
-    <div class="stat"><b>${[...favs].filter(id => LIVE().some(a => a.id === id)).length}</b><span>Favourites</span></div>`;
+    <div class="stat"><b>${[...favs].filter(id => LIVE().some(a => a.id === id)).length}</b><span>Shortlisted</span></div>`;
 }
 
 /* ============================================================
@@ -1738,7 +1807,7 @@ function renderCards(){
         <h3>${esc(a.title)}</h3>
         <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
         ${scoreDots(a)}
-        <div class="badges">${badge(a)}${a.furnished ? '<span class="badge b-blue">Furnished</span>' : ""}${a.plans && a.plans.length ? '<span class="badge b-blue">Floor plan</span>' : ""}${favs.has(a.id) ? '<span class="badge b-or">♥ Favourite</span>' : ""}</div>
+        <div class="badges">${badge(a)}${a.furnished ? '<span class="badge b-blue">Furnished</span>' : ""}${a.plans && a.plans.length ? '<span class="badge b-blue">Floor plan</span>' : ""}${favs.has(a.id) ? '<span class="badge b-or">♥ Shortlisted</span>' : ""}</div>
       </div>
     </div>`).join("") || `<div style="padding:30px 22px;color:var(--muted);font-size:14px">No options yet. Add one with “+ Add”.</div>`;
   document.querySelectorAll(".card").forEach(c => {
@@ -1787,7 +1856,7 @@ function kpi(label, value, sub, c){
   return `<div class="kpi ${c && c !== "n" ? "k-" + c : ""}"><span>${label}${c ? dot(c) : ""}</span><b>${value}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
 }
 function openDetail(id){
-  const a = ALL().find(x => x.id === id); if (!a) return;
+  const a = ANY().find(x => x.id === id); if (!a) return;
   current = id; idx = 0; mode = "photos";
   $("#listview").style.display = "none";
   const d = $("#detail"); d.classList.add("on");
@@ -1806,7 +1875,7 @@ function openDetail(id){
             <div class="addr">${esc(a.address)}${a.zip ? ", " + esc(a.zip) + " " + esc(a.city) : ""}${a.approx ? " · approx. location" : ""}</div>
           </div>
         </div>
-        <button class="favb ${favs.has(a.id)?"on":""}" id="favb" title="Favourite">${ICON.heart}</button>
+        <button class="favb ${favs.has(a.id)?"on":""}" id="favb" title="Shortlist">${ICON.heart}</button>
       </div>
       <div class="pb">
         <div>
@@ -1838,7 +1907,7 @@ function openDetail(id){
         ${a.altLink ? `<a class="btn sec" href="${esc(a.altLink.url)}" target="_blank" rel="noopener">${esc(a.altLink.label)}</a>` : ""}
         ${a.website ? `<a class="btn sec" href="${esc(a.website)}" target="_blank" rel="noopener">Building website</a>` : ""}
       </div>
-      <div class="rm"><span>Not interested anymore?</span><button class="btn danger sm" id="rmb">Remove ${a.letter}</button></div>
+      <div class="rm"><span>Not interested anymore?</span><button class="btn danger sm" id="rmb">${a.letter ? "Remove " + a.letter : "Dismiss"}</button></div>
     </div>`;
   renderGallery(a);
   $("#back").onclick = closeDetail;
@@ -1855,7 +1924,7 @@ function closeDetail(){
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") document.querySelectorAll(".overlay.on").forEach(o => o.classList.remove("on"));
   if (!current || !$("#overview").classList.contains("on") || document.querySelector(".overlay.on") || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
-  const a = ALL().find(x => x.id === current);
+  const a = ANY().find(x => x.id === current);
   if (e.key === "ArrowRight") go(1, a);
   if (e.key === "ArrowLeft") go(-1, a);
   if (e.key === "Escape") closeDetail();
@@ -1863,7 +1932,11 @@ document.addEventListener("keydown", e => {
 function toggleFav(id){
   const on = !favs.has(id);
   on ? favs.add(id) : favs.delete(id);
+  const a = ANY().find(x => x.id === id);
+  if (on && a && !a.letter) { a.letter = nextLetter(); sync.saveListing(a); }
+  if (on && a) { removed.delete(id); sync.mark(id, "removed", false); }
   saveAll(); refresh(); sync.mark(id, "fav", on);
+  if (on && a) toast(`${a.title.slice(0, 40)} shortlisted as ${a.letter}`, "Open shortlist", () => setView("shortlist"));
 }
 
 /* ============================================================
@@ -1871,20 +1944,20 @@ function toggleFav(id){
    ============================================================ */
 let pendingRemove = null;
 function askRemove(id){
-  const a = ALL().find(x => x.id === id); pendingRemove = id;
+  const a = ANY().find(x => x.id === id); pendingRemove = id;
   $("#conf-t").textContent = `Remove option ${a.letter}?`;
   $("#conf-p").textContent = `“${a.title}” will be hidden from the map and table. You can restore it at any time from the bottom of the list.`;
   $("#confov").classList.add("on");
 }
 $("#conf-ok").onclick = () => {
   const id = pendingRemove; if (!id) return;
-  const a = ALL().find(x => x.id === id);
+  const a = ANY().find(x => x.id === id);
   removed.add(id); saveAll(); sync.mark(id, "removed", true); $("#confov").classList.remove("on");
   if (current === id) closeDetail();
   refresh();
   toast(`Option ${a.letter} removed`, "Undo", () => restore(id));
 };
-function restore(id){ removed.delete(id); saveAll(); sync.mark(id, "removed", false); refresh(); const a = ALL().find(x => x.id === id); toast(`Option ${a.letter} restored`); }
+function restore(id){ removed.delete(id); saveAll(); sync.mark(id, "removed", false); refresh(); const a = ANY().find(x => x.id === id); toast(`Option ${a.letter} restored`); }
 
 /* ============================================================
    Add option
@@ -2014,16 +2087,119 @@ function renderTable(){
 }
 $("#q").oninput = renderTable;
 
+
+/* ============================================================
+   Scout results → Shortlist → Follow-ups
+   ============================================================ */
+const runLabel = iso => { if (!iso) return "Earlier"; const d = new Date(iso); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+const seen = () => store.get("luzern-scout-seen", []);
+function scoutCard(a){
+  const sl = favs.has(a.id), dis = removed.has(a.id);
+  return `<div class="scard ${sl ? "sl" : ""}">
+    ${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph">⌂</div>`}
+    <div>
+      <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small></div>
+      <h3 data-open="${esc(a.id)}">${esc(a.title)}</h3>
+      <div class="meta">${esc(a.address || "")}</div>
+      <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
+      ${scoreDots(a)}
+      <div class="badges">${a.portal ? `<span class="badge b-blue">${esc(a.portal)}</span>` : ""}${!seen().includes(a.id) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
+    </div>
+    <div class="srow">
+      ${dis ? `<button class="btn sec sm" data-undis="${esc(a.id)}">Restore</button>` :
+        `<button class="btn sm ${sl ? "sl-on" : ""}" data-sl="${esc(a.id)}">${sl ? "♥ Shortlisted" : "♡ Shortlist"}</button>
+         ${sl ? "" : `<button class="btn sec sm" data-dis="${esc(a.id)}">Dismiss</button>`}`}
+      <button class="btn sec sm" data-open="${esc(a.id)}">Details</button>
+      <a class="btn sec sm" href="${esc(a.url)}" target="_blank" rel="noopener">Listing ↗</a>
+    </div>
+  </div>`;
+}
+function renderScout(){
+  const all = SCOUT().slice().sort((x, y) => String(y.scoutRun || y.createdAt || "").localeCompare(String(x.scoutRun || x.createdAt || "")));
+  const open = all.filter(a => !removed.has(a.id)), dis = all.filter(a => removed.has(a.id));
+  const fresh = open.filter(a => !favs.has(a.id) && !seen().includes(a.id)).length;
+  const c = $("#cnt-scout"); c.textContent = fresh ? fresh : (open.length || ""); c.classList.toggle("new", !!fresh);
+  if (!all.length) { $("#scoutlist").innerHTML = `<div class="empty">No scout results yet. The scout runs every day at 07:39 and 18:39, and new matches appear here.</div>`; return; }
+  const groups = []; open.forEach(a => { const k = runLabel(a.scoutRun); const g = groups.find(x => x.k === k); g ? g.items.push(a) : groups.push({ k, items: [a] }); });
+  $("#scoutlist").innerHTML = (groups.map(g => `<div class="runh">Scout run · ${esc(g.k)} · ${g.items.length} ${g.items.length === 1 ? "match" : "matches"}</div><div class="sgrid">${g.items.map(scoutCard).join("")}</div>`).join("") || `<div class="empty">Everything has been dismissed.</div>`)
+    + (dis.length ? `<details class="dis"><summary>Dismissed (${dis.length})</summary><div class="sgrid" style="margin-top:10px">${dis.map(scoutCard).join("")}</div></details>` : "");
+  const sl = $("#scoutlist");
+  sl.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => toggleFav(b.dataset.sl));
+  sl.querySelectorAll("[data-dis]").forEach(b => b.onclick = () => { const id = b.dataset.dis; removed.add(id); saveAll(); sync.mark(id, "removed", true); refresh(); toast("Dismissed", "Undo", () => { removed.delete(id); saveAll(); sync.mark(id, "removed", false); refresh(); }); });
+  sl.querySelectorAll("[data-undis]").forEach(b => b.onclick = () => { removed.delete(b.dataset.undis); saveAll(); sync.mark(b.dataset.undis, "removed", false); refresh(); });
+  sl.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+}
+const QUICK = ["Contact agency", "Book a viewing", "Ask for floor plan", "Send application", "Get documents ready"];
+const today = () => new Date().toISOString().slice(0, 10);
+function actRow(x){
+  const late = x.due && !x.done && x.due < today();
+  return `<div class="act ${x.done ? "done" : ""}" data-aid="${esc(x.id)}">
+    <input type="checkbox" ${x.done ? "checked" : ""} aria-label="Done">
+    <div class="at">${esc(x.text)}</div>
+    <select aria-label="Who"><option value="">Who?</option>${["Max", "Mile", "Both"].map(o => `<option ${x.owner === o ? "selected" : ""}>${o}</option>`).join("")}</select>
+    <input type="date" class="due ${late ? "late" : ""}" value="${esc(x.due || "")}" aria-label="Due date">
+    <button class="x" title="Delete">×</button>
+  </div>`;
+}
+function renderShortlist(){
+  const ae = document.activeElement;
+  if (ae && $("#shortlist").contains(ae) && ae.type !== "checkbox" && $("#shortlist").classList.contains("on")) { renderShortlist.pending = true; return; }
+  const list = ALL().filter(a => favs.has(a.id) && !removed.has(a.id));
+  $("#cnt-short").textContent = list.length || "";
+  const openActs = actions.filter(x => !x.done && list.some(a => a.id === x.listing_id)).sort((x, y) => (x.due || "9999").localeCompare(y.due || "9999"));
+  const L = id => (ANY().find(a => a.id === id) || {}).letter || "?";
+  const warn = !sync.signedIn() ? `<div class="warnbox">You're not signed in, so follow-ups stay in this browser. Use “Sign in to share” at the top to sync them with Mile.</div>` : sync.actionsReady() ? "" : `<div class="warnbox">Follow-ups are saved in this browser only until the follow-ups table is set up in Supabase.</div>`;
+  if (!list.length) { $("#shortbody").innerHTML = warn + `<div class="empty">Nothing shortlisted yet. Tap ♥ on an option or a scout find to shortlist it.</div>`; return; }
+  $("#shortbody").innerHTML = warn + (openActs.length ? `<div class="agenda"><h3>Open follow-ups (${openActs.length})</h3><ol>${openActs.slice(0, 8).map(x => `<li><b>${esc(L(x.listing_id))}</b> · ${esc(x.text)}${x.owner ? " · " + esc(x.owner) : ""}${x.due ? ` · <span class="${x.due < today() ? "late" : ""}">${fmtDate(x.due)}</span>` : ""}</li>`).join("")}</ol></div>` : "")
+    + list.map(a => {
+      const acts = actions.filter(x => x.listing_id === a.id).sort((x, y) => (x.done - y.done) || String(x.created_at || "").localeCompare(String(y.created_at || "")));
+      return `<div class="lcard" data-lid="${esc(a.id)}">
+        <div>
+          <div class="top">${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph">⌂</div>`}
+            <div><div class="price" style="font-weight:600;font-size:17px">${letterEl(a)} ${chf(a.rentGross)}</div>
+            <div style="font-size:13.5px;color:var(--ink2);margin-top:2px">${esc(a.title)}</div>
+            <div class="meta" style="font-size:12px;color:var(--muted)">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div></div></div>
+          ${scoreDots(a)}
+          <div class="srow" style="margin-top:10px"><button class="btn sec sm" data-open="${esc(a.id)}">Details</button><a class="btn sec sm" href="${esc(a.url)}" target="_blank" rel="noopener">Listing ↗</a><button class="btn sec sm" data-unsl="${esc(a.id)}">Remove from shortlist</button></div>
+        </div>
+        <div class="acts"><h4>Follow-ups${acts.length ? ` · ${acts.filter(x => x.done).length}/${acts.length} done` : ""}</h4>
+          ${acts.map(actRow).join("") || `<div style="color:var(--muted);font-size:13px;padding:4px 0">No follow-ups yet.</div>`}
+          <form class="addact"><input placeholder="Add a follow-up, e.g. Call agency about viewing" aria-label="New follow-up"><button class="btn sm">Add</button></form>
+          <div class="quick">${QUICK.filter(q => !acts.some(x => x.text === q)).map(q => `<button type="button">${q}</button>`).join("")}</div>
+        </div>
+      </div>`; }).join("");
+  const sb = $("#shortbody");
+  sb.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+  sb.querySelectorAll("[data-unsl]").forEach(b => b.onclick = () => toggleFav(b.dataset.unsl));
+  sb.querySelectorAll(".lcard").forEach(card => {
+    const lid = card.dataset.lid;
+    const add = text => { text = text.trim(); if (!text) return; const x = { id: (crypto.randomUUID ? crypto.randomUUID() : "a" + Date.now() + Math.random()), listing_id: lid, text, owner: null, due: null, done: false, created_at: new Date().toISOString() }; actions.push(x); saveActs(); sync.upsertAction(x); renderShortlist(); };
+    card.querySelector(".addact").onsubmit = e => { e.preventDefault(); const i = e.target.querySelector("input"); const v = i.value; i.value = ""; i.blur(); add(v); };
+    card.querySelectorAll(".quick button").forEach(b => b.onclick = () => add(b.textContent));
+    card.querySelectorAll(".act").forEach(row => {
+      const x = actions.find(y => y.id === row.dataset.aid); if (!x) return;
+      const upd = patch => { Object.assign(x, patch); saveActs(); sync.upsertAction(x); };
+      row.querySelector("input[type=checkbox]").onchange = e => { upd({ done: e.target.checked }); renderShortlist(); };
+      row.querySelector("select").onchange = e => { upd({ owner: e.target.value || null }); e.target.blur(); renderShortlist(); };
+      row.querySelector(".due").onchange = e => { upd({ due: e.target.value || null }); e.target.blur(); renderShortlist(); };
+      row.querySelector(".x").onclick = () => { actions = actions.filter(y => y.id !== x.id); saveActs(); sync.deleteAction(x.id); renderShortlist(); toast("Follow-up deleted", "Undo", () => { actions.push(x); saveActs(); sync.upsertAction(x); renderShortlist(); }); };
+    });
+  });
+}
+const saveActs = () => store.set("luzern-actions", actions);
+document.addEventListener("focusout", () => setTimeout(() => { if (renderShortlist.pending && !$("#shortlist").contains(document.activeElement)) { renderShortlist.pending = false; renderShortlist(); } }, 0));
+
 /* ============================================================
    View switch & refresh
    ============================================================ */
 function setView(v){
-  ["overview", "details"].forEach(x => $("#" + x).classList.toggle("on", x === v));
+  ["overview", "details", "scout", "shortlist"].forEach(x => $("#" + x).classList.toggle("on", x === v));
   document.querySelectorAll("#viewseg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   if (v === "overview" && HAS_MAP) setTimeout(() => map.invalidateSize(), 50);
+  if (v === "scout") setTimeout(() => { store.set("luzern-scout-seen", SCOUT().map(a => a.id)); const c = $("#cnt-scout"); c.classList.remove("new"); }, 4000);
 }
 document.querySelectorAll("#viewseg button").forEach(b => b.onclick = () => setView(b.dataset.v));
-function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); }
+function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); renderScout(); renderShortlist(); }
 
 /* ============================================================
    Live sync (Supabase): favourites, removals and added options
@@ -2034,7 +2210,7 @@ const SB_URL = "https://hmlfoymxofavwppusoji.supabase.co";
 const SB_KEY = "sb_publishable_M59Bi9iBzVTCG50nyywp6w_L9tdZPjG";
 const sync = (() => {
   const sb = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY) : null;
-  let user = null, chan = null, timer = null;
+  let user = null, chan = null, timer = null, actsOk = false;
   const btn = $("#syncbtn");
   const label = () => {
     if (!sb) { btn.textContent = "Offline"; return; }
@@ -2043,14 +2219,15 @@ const sync = (() => {
   };
   async function pull(){
     if (!sb || !user) return;
-    const [m, l] = await Promise.all([sb.from("marks").select("listing_id,kind"), sb.from("listings").select("id,data,created_at").order("created_at")]);
+    const [m, l, ac] = await Promise.all([sb.from("marks").select("listing_id,kind"), sb.from("listings").select("id,data,created_at").order("created_at"), sb.from("actions").select("*")]);
+    actsOk = !ac.error; if (actsOk) { actions = ac.data; saveActs(); }
     if (m.error || l.error) { console.warn(m.error || l.error); return; }
     favs = new Set(m.data.filter(r => r.kind === "fav").map(r => r.listing_id));
     removed = new Set(m.data.filter(r => r.kind === "removed").map(r => r.listing_id));
     const baseIds = new Set(BASE.map(a => a.id));
-    added = l.data.map(r => Object.assign({}, r.data, { id: r.id })).filter(a => !baseIds.has(a.id));
+    added = l.data.map(r => Object.assign({}, r.data, { id: r.id, createdAt: r.created_at })).filter(a => !baseIds.has(a.id));
     // listings the scout added without a letter get the next free one
-    for (const a of added) if (!a.letter) { a.letter = nextLetter(); sb.from("listings").update({ data: Object.assign({}, a) }).eq("id", a.id).then(() => {}); }
+    for (const a of added) if (!a.letter && (!isScout(a) || favs.has(a.id))) { a.letter = nextLetter(); saveListing(a); }
     saveAll(); refresh();
     if (current && !ALL().some(a => a.id === current)) closeDetail();
   }
@@ -2064,13 +2241,14 @@ const sync = (() => {
     store.set("luzern-migrated", true);
   }
   async function start(session){
-    user = session ? session.user : null; label();
+    user = session ? session.user : null; label(); refresh();
     if (chan) { sb.removeChannel(chan); chan = null; }
     if (!user) return;
     await migrateLocal(); await pull();
     chan = sb.channel("tracker")
       .on("postgres_changes", { event: "*", schema: "public", table: "marks" }, soon)
       .on("postgres_changes", { event: "*", schema: "public", table: "listings" }, soon)
+      .on("postgres_changes", { event: "*", schema: "public", table: "actions" }, soon)
       .subscribe();
   }
   const warn = e => { if (e) { console.warn(e); toast("Couldn’t sync that change. Check your connection."); } };
@@ -2080,6 +2258,9 @@ const sync = (() => {
                  : sb.from("marks").delete().eq("listing_id", id).eq("kind", kind);
     warn((await q).error);
   }
+  function saveListing(a){ if (!sb || !user) return; const d = Object.assign({}, a); delete d.createdAt; sb.from("listings").update({ data: d }).eq("id", a.id).then(r => warn(r.error)); }
+  async function upsertAction(x){ if (sb && user && actsOk) { const { id, listing_id, text, owner, due, done } = x; warn((await sb.from("actions").upsert({ id, listing_id, text, owner, due, done })).error); } }
+  async function deleteAction(id){ if (sb && user && actsOk) warn((await sb.from("actions").delete().eq("id", id)).error); }
   async function addListing(a){ if (sb && user) warn((await sb.from("listings").insert({ id: a.id, data: a })).error); }
 
   btn.onclick = async () => {
@@ -2104,7 +2285,7 @@ const sync = (() => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
   }
   label();
-  return { mark, addListing, pull };
+  return { mark, addListing, pull, saveListing, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user };
 })();
 
 refresh(true);
