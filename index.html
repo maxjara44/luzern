@@ -947,6 +947,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .cchip{border:1px solid var(--hair);background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;color:var(--muted);cursor:pointer}
   .cchip.on{background:var(--blue-soft);border-color:transparent;color:var(--blue);font-weight:600}
   .scount{font-size:13px;color:var(--muted);margin:4px 2px 12px}
+  .rk{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+  .rankbar{display:flex;align-items:center;gap:4px;margin-bottom:10px}
+  .rnum{font-size:22px;font-weight:700;letter-spacing:-.03em;margin-right:8px;min-width:40px}
+  .rbtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--hair);background:#fff;cursor:pointer;font-size:15px;color:var(--ink2)}
+  .rbtn:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+  .rbtn:disabled{opacity:.3;cursor:default}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1066,7 +1072,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- SHORTLIST -->
   <section id="shortlist" class="view">
-    <div class="vh"><div><h2>Shortlist</h2><p>Your hearted flats and what still has to happen for each of them. Follow-ups are shared between you two.</p></div></div>
+    <div class="vh"><div><h2>Shortlist</h2><p>Your hearted flats in your shared ranking, with what still has to happen for each. Use the arrows to rank them; new shortlisted flats join at the bottom. The Overview list follows the same order.</p></div></div>
     <div id="shortbody"></div>
   </section>
 </div>
@@ -1664,6 +1670,14 @@ const ALL = () => ANY().filter(a => favs.has(a.id));   // overview, map and Deta
 const SCOUT = () => added.filter(isScout);
 let actions = store.get("luzern-actions", []);
 const SEED_ID = "__seed_shortlist_v1";
+let rankOrder = store.get("luzern-rank", []);
+const ranked = list => { const pos = id => { const i = rankOrder.indexOf(id); return i < 0 ? 1e6 : i; }; return list.slice().sort((x, y) => pos(x.id) - pos(y.id) || scoreOf(y) - scoreOf(x) || (x.rentGross || 1e9) - (y.rentGross || 1e9)); };
+const rankNo = id => { const i = ranked(LIVE()).findIndex(a => a.id === id); return i < 0 ? null : i + 1; };
+function moveRank(id, to){
+  const order = ranked(LIVE()).map(a => a.id); const i = order.indexOf(id); if (i < 0) return;
+  order.splice(i, 1); const j = to === "top" ? 0 : to === "bottom" ? order.length : Math.max(0, Math.min(order.length, i + to));
+  order.splice(j, 0, id); rankOrder = order; store.set("luzern-rank", rankOrder); sync.saveRank(rankOrder); refresh();
+}
 if (!store.get("luzern-seeded-v1", false)) { BASE.concat(added.filter(a => !isScout(a))).filter(a => !removed.has(a.id)).forEach(a => favs.add(a.id)); store.set("luzern-seeded-v1", true); store.set("luzern-favs", [...favs]); }
 const LIVE = () => ALL().filter(a => !removed.has(a.id));
 function nextLetter(){
@@ -1823,13 +1837,13 @@ function scoreDots(a){
   return `<div class="score">${ORDER.map(k => `<i class="dot d-${j[k]}" title="${RULES[k].label}"></i>`).join("")}<span>${scoreOf(a)}/7 criteria</span></div>`;
 }
 function renderCards(){
-  const list = LIVE();
+  const list = ranked(LIVE());
   $("#count").textContent = list.length;
   $("#cards").innerHTML = list.map(a => `
     <div class="card" data-id="${a.id}">
       <div class="imgw">${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph" style="width:112px;height:88px">⌂</div>`}${letterEl(a)}</div>
       <div>
-        <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small></div>
+        <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small><span class="rk">#${rankNo(a.id)}</span></div>
         <h3>${esc(a.title)}</h3>
         <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
         ${scoreDots(a)}
@@ -2259,8 +2273,8 @@ function actRow(x){
 }
 function renderShortlist(){
   const ae = document.activeElement;
-  if (ae && $("#shortlist").contains(ae) && ae.type !== "checkbox" && $("#shortlist").classList.contains("on")) { renderShortlist.pending = true; return; }
-  const list = ALL().filter(a => favs.has(a.id) && !removed.has(a.id));
+  if (ae && $("#shortlist").contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.type !== "checkbox" && $("#shortlist").classList.contains("on")) { renderShortlist.pending = true; return; }
+  const list = ranked(ALL().filter(a => favs.has(a.id) && !removed.has(a.id)));
   $("#cnt-short").textContent = list.length || "";
   const openActs = actions.filter(x => !x.done && list.some(a => a.id === x.listing_id)).sort((x, y) => (x.due || "9999").localeCompare(y.due || "9999"));
   const L = id => (ANY().find(a => a.id === id) || {}).letter || "?";
@@ -2269,8 +2283,14 @@ function renderShortlist(){
   $("#shortbody").innerHTML = warn + (openActs.length ? `<div class="agenda"><h3>Open follow-ups (${openActs.length})</h3><ol>${openActs.slice(0, 8).map(x => `<li><b>${esc(L(x.listing_id))}</b> · ${esc(x.text)}${x.owner ? " · " + esc(x.owner) : ""}${x.due ? ` · <span class="${x.due < today() ? "late" : ""}">${fmtDate(x.due)}</span>` : ""}</li>`).join("")}</ol></div>` : "")
     + list.map(a => {
       const acts = actions.filter(x => x.listing_id === a.id).sort((x, y) => (x.done - y.done) || String(x.created_at || "").localeCompare(String(y.created_at || "")));
+      const n = list.indexOf(a) + 1;
       return `<div class="lcard" data-lid="${esc(a.id)}">
         <div>
+          <div class="rankbar"><span class="rnum">#${n}</span>
+            <button class="rbtn" data-rk="top" ${n === 1 ? "disabled" : ""} title="Move to top">⤒</button>
+            <button class="rbtn" data-rk="-1" ${n === 1 ? "disabled" : ""} title="Move up">↑</button>
+            <button class="rbtn" data-rk="1" ${n === list.length ? "disabled" : ""} title="Move down">↓</button>
+            <button class="rbtn" data-rk="bottom" ${n === list.length ? "disabled" : ""} title="Move to bottom">⤓</button></div>
           <div class="top">${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph">⌂</div>`}
             <div><div class="price" style="font-weight:600;font-size:17px">${letterEl(a)} ${chf(a.rentGross)}</div>
             <div style="font-size:13.5px;color:var(--ink2);margin-top:2px">${esc(a.title)}</div>
@@ -2287,6 +2307,7 @@ function renderShortlist(){
   const sb = $("#shortbody");
   sb.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
   sb.querySelectorAll("[data-unsl]").forEach(b => b.onclick = () => toggleFav(b.dataset.unsl));
+  sb.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { const id = b.closest(".lcard").dataset.lid, v = b.dataset.rk; moveRank(id, v === "top" || v === "bottom" ? v : +v); requestAnimationFrame(() => { const c = document.querySelector(`.lcard[data-lid="${CSS.escape(id)}"]`); if (c) c.scrollIntoView({ block: "nearest", behavior: "smooth" }); }); });
   sb.querySelectorAll(".lcard").forEach(card => {
     const lid = card.dataset.lid;
     const add = text => { text = text.trim(); if (!text) return; const x = { id: (crypto.randomUUID ? crypto.randomUUID() : "a" + Date.now() + Math.random()), listing_id: lid, text, owner: null, due: null, done: false, created_at: new Date().toISOString() }; actions.push(x); saveActs(); sync.upsertAction(x); renderShortlist(); };
@@ -2342,12 +2363,13 @@ const sync = (() => {
     removed = new Set(m.data.filter(r => r.kind === "removed").map(r => r.listing_id));
     if (!favs.has(SEED_ID)) {
       // one-time: everything that was on the overview before the shortlist existed starts shortlisted
-      const ids = BASE.map(a => a.id).concat(l.data.filter(r => (r.data || {}).source !== "scout").map(r => r.id)).filter(id => !removed.has(id));
+      const ids = BASE.map(a => a.id).concat(l.data.filter(r => !r.id.startsWith("__") && (r.data || {}).source !== "scout").map(r => r.id)).filter(id => !removed.has(id));
       const r = await sb.from("marks").upsert(ids.concat(SEED_ID).map(id => ({ listing_id: id, kind: "fav" })), { onConflict: "listing_id,kind", ignoreDuplicates: true });
       if (!r.error) { ids.forEach(id => favs.add(id)); favs.add(SEED_ID); }
     }
     const baseIds = new Set(BASE.map(a => a.id));
-    added = l.data.map(r => Object.assign({}, r.data, { id: r.id, createdAt: r.created_at })).filter(a => !baseIds.has(a.id));
+    const rr = l.data.find(r => r.id === "__rank"); if (rr && Array.isArray(rr.data.order)) { rankOrder = rr.data.order; store.set("luzern-rank", rankOrder); }
+    added = l.data.filter(r => !r.id.startsWith("__")).map(r => Object.assign({}, r.data, { id: r.id, createdAt: r.created_at })).filter(a => !baseIds.has(a.id));
     // listings the scout added without a letter get the next free one
     for (const a of added) if (!a.letter && (!isScout(a) || favs.has(a.id))) { a.letter = nextLetter(); saveListing(a); }
     saveAll(); refresh();
@@ -2380,6 +2402,7 @@ const sync = (() => {
   }
   function saveListing(a){ if (!sb || !user) return; const d = Object.assign({}, a); delete d.createdAt; sb.from("listings").update({ data: d }).eq("id", a.id).then(r => warn(r.error)); }
   async function upsertAction(x){ if (sb && user && actsOk) { const { id, listing_id, text, owner, due, done } = x; warn((await sb.from("actions").upsert({ id, listing_id, text, owner, due, done })).error); } }
+  async function saveRank(order){ if (sb && user) warn((await sb.from("listings").upsert({ id: "__rank", data: { order } })).error); }
   async function deleteAction(id){ if (sb && user && actsOk) warn((await sb.from("actions").delete().eq("id", id)).error); }
   async function addListing(a){ if (sb && user) warn((await sb.from("listings").insert({ id: a.id, data: a })).error); }
 
@@ -2405,7 +2428,7 @@ const sync = (() => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
   }
   label();
-  return { mark, addListing, pull, saveListing, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user };
+  return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user };
 })();
 
 refresh(true);
