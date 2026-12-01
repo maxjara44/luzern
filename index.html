@@ -2429,7 +2429,7 @@ const sync = (() => {
     $("#auth-go").textContent = "Sending…";
     const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
     $("#auth-go").textContent = "Send link";
-    if (error) { $("#auth-p").textContent = /signups|not allowed|not found/i.test(error.message) ? "That email isn’t on the list for this tracker. Ask Max to add it." : "Couldn’t send the link: " + error.message; return; }
+    if (error) { $("#auth-p").textContent = /signups|not allowed|not found/i.test(error.message) ? "No link could be sent to that address. If you were invited, first open the invitation email (subject “You have been invited”, check spam) and tap “Accept the invite”. After that, signing in here works. Otherwise ask Max to invite you." : "Couldn’t send the link: " + error.message; return; }
     $("#auth-t").textContent = "Check your email";
     $("#auth-p").textContent = "We sent a sign-in link to " + email + ". Open it on this device and the tracker will go live.";
     $("#auth-form").style.display = "none"; $("#auth-go").style.display = "none";
