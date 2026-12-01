@@ -2372,8 +2372,19 @@ const sync = (() => {
     added = l.data.filter(r => !r.id.startsWith("__")).map(r => Object.assign({}, r.data, { id: r.id, createdAt: r.created_at })).filter(a => !baseIds.has(a.id));
     // listings the scout added without a letter get the next free one
     for (const a of added) if (!a.letter && (!isScout(a) || favs.has(a.id))) { a.letter = nextLetter(); saveListing(a); }
+    // shortlist requests left by Claude/the scout (anon can only insert): rows "__req-…" with data.shortlistId or data.shortlistMatch (address text)
+    for (const r of l.data.filter(r => r.id.startsWith("__req-"))) {
+      const d = r.data || {}, q = String(d.shortlistMatch || "").toLowerCase();
+      const a = ANY().find(x => x.id === d.shortlistId) || (q ? ANY().find(x => String(x.address || "").toLowerCase().includes(q)) : null);
+      if (!a) continue;
+      favs.add(a.id); removed.delete(a.id);
+      if (!a.letter) { a.letter = nextLetter(); saveListing(a); }
+      await sb.from("marks").upsert({ listing_id: a.id, kind: "fav" }, { onConflict: "listing_id,kind", ignoreDuplicates: true });
+      await sb.from("marks").delete().eq("listing_id", a.id).eq("kind", "removed");
+      await sb.from("listings").delete().eq("id", r.id);
+    }
     saveAll(); refresh();
-    if (current && !ALL().some(a => a.id === current)) closeDetail();
+    if (current && !ALL().some(a => a.id === current) && detailFrom !== "scout") closeDetail();
   }
   const soon = () => { clearTimeout(timer); timer = setTimeout(pull, 250); };
   async function migrateLocal(){
