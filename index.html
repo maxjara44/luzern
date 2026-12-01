@@ -2439,6 +2439,15 @@ const sync = (() => {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
   }
   label();
+  // a sign-in or invite link that failed (expired, already used) comes back as #error=…
+  const hp = new URLSearchParams(location.hash.slice(1));
+  if (hp.get("error") || hp.get("error_code")) {
+    history.replaceState(null, "", location.pathname);
+    $("#auth-form").style.display = ""; $("#auth-go").style.display = "";
+    $("#auth-t").textContent = "That link didn’t work";
+    $("#auth-p").textContent = (hp.get("error_code") === "otp_expired" ? "The link has expired or was already used. " : "The link couldn’t sign you in (" + (hp.get("error_description") || hp.get("error")) + "). ") + "Enter your email to get a fresh one, and open it within an hour in Safari or Chrome.";
+    $("#authov").classList.add("on");
+  }
   return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user };
 })();
 
