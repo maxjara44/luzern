@@ -743,6 +743,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .pin.active{background:var(--blue);color:#fff;transform:translate(-50%,calc(-100% - 6px)) scale(1.1)}
   .pin.active .L{background:#fff;color:var(--blue)}
   .pin.approx{outline:2px dashed rgba(0,113,227,.45);outline-offset:2px}
+  .pin.temp{background:var(--blue);color:#fff;outline:2px dashed var(--blue);outline-offset:3px}
+  .pin.temp .L{background:#fff;color:var(--blue)}
   .pin.hb{background:var(--ink);color:#fff;font-size:12px;cursor:default;padding:6px 12px}
   .leaflet-tooltip.hc{padding:0;border:0;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.18);overflow:hidden;background:#fff}
   .leaflet-tooltip.hc::before{display:none}
@@ -929,6 +931,22 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .scard .meta{font-size:12px;color:var(--muted)}
   .srow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;grid-column:1/-1}
   .btn.sl-on{background:#fdeee4;color:var(--orange)}
+  .sfilters{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px}
+  .frow{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}
+  .frow+.frow{margin-top:12px}
+  .fi{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+  .fi.wide{flex:1 1 200px}
+  .fi.inl{flex-direction:row;align-items:center;gap:8px;white-space:nowrap}
+  .sfilters summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink)}
+  .fi input,.fi select{font:inherit;font-size:14px;color:var(--ink);padding:7px 10px;border:1px solid var(--hair);border-radius:10px;background:#fff;min-width:0;width:100%}
+  .fi:not(.wide) input{width:120px}
+  .ck{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);cursor:pointer}
+  .ck input{width:16px;height:16px;accent-color:var(--blue)}
+  .sp{flex:1}
+  .crit{font-size:12px;color:var(--muted);align-items:center}
+  .cchip{border:1px solid var(--hair);background:#fff;border-radius:99px;padding:4px 11px;font-size:12px;color:var(--muted);cursor:pointer}
+  .cchip.on{background:var(--blue-soft);border-color:transparent;color:var(--blue);font-weight:600}
+  .scount{font-size:13px;color:var(--muted);margin:4px 2px 12px}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -959,6 +977,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .navr{gap:6px}
     .lcard{grid-template-columns:minmax(0,1fr)}
     .act{grid-template-columns:22px minmax(0,1fr) 28px}
+    .fi:not(.wide){flex:1 1 calc(50% - 6px)}.fi:not(.wide) input{width:100%}
+    .fi.inl{flex:1 1 100%}
     .act select,.act .due{grid-column:2/3}
     .seg button{padding:6px 9px}
   }
@@ -1038,7 +1058,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- SCOUT -->
   <section id="scout" class="view">
-    <div class="vh"><div><h2>Scout results</h2><p id="scout-sub">Flats the scout found that match your criteria. Shortlist (♥) the ones worth a closer look: they get a letter, join the map and move to the Shortlist for follow-ups.</p></div></div>
+    <div class="vh"><div><h2>Scout</h2><p id="scout-sub">Every candidate: the scout's finds plus the flats from our earlier list. Shortlist (♥) the ones worth a closer look and they appear on the Overview map and in the Shortlist for follow-ups. Take the heart away and they drop off again.</p></div></div>
+    <div id="sfilters" class="sfilters"></div>
+    <div id="scount" class="scount"></div>
     <div id="scoutlist"></div>
   </section>
 
@@ -1638,9 +1660,11 @@ const saveAll = () => { store.set("luzern-favs", [...favs]); store.set("luzern-r
 
 const isScout = a => a.source === "scout";
 const ANY = () => BASE.concat(added);
-const ALL = () => BASE.concat(added.filter(a => !isScout(a) || favs.has(a.id)));
+const ALL = () => ANY().filter(a => favs.has(a.id));   // overview, map and Details show the shortlist only
 const SCOUT = () => added.filter(isScout);
 let actions = store.get("luzern-actions", []);
+const SEED_ID = "__seed_shortlist_v1";
+if (!store.get("luzern-seeded-v1", false)) { BASE.concat(added.filter(a => !isScout(a))).filter(a => !removed.has(a.id)).forEach(a => favs.add(a.id)); store.set("luzern-seeded-v1", true); store.set("luzern-favs", [...favs]); }
 const LIVE = () => ALL().filter(a => !removed.has(a.id));
 function nextLetter(){
   const used = ANY().map(a => a.letter).filter(Boolean).concat(RETIRED_LETTERS);
@@ -1696,7 +1720,8 @@ const ICON = {
   info: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01" stroke-linecap="round"/></svg>`
 };
 
-let current = null;
+let current = null, detailFrom = null, tempPin = null;
+const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
 
 /* Toast */
@@ -1767,8 +1792,8 @@ function layoutPins(){
   });
 }
 function pinHtml(a){
-  const c = ["pin", isGone(a) ? "gone" : "", favs.has(a.id) ? "fav" : "", a.id === current ? "active" : "", a.approx ? "approx" : ""].join(" ");
-  return `<div style="position:relative;left:${a._dx || 0}px"><div class="${c}"><span class="L">${a.letter}</span>${a.rentGross ? chf(a.rentGross) : "CHF ?"}</div></div>`;
+  const c = ["pin", a._temp ? "temp" : "", isGone(a) ? "gone" : "", favs.has(a.id) ? "fav" : "", a.id === current ? "active" : "", a.approx ? "approx" : ""].join(" ");
+  return `<div style="position:relative;left:${a._dx || 0}px"><div class="${c}"><span class="L">${a.letter || "S"}</span>${a.rentGross ? chf(a.rentGross) : "CHF ?"}</div></div>`;
 }
 function drawMarkers(fit){
   if (!HAS_MAP) return;
@@ -1783,6 +1808,7 @@ function drawMarkers(fit){
     m.on("mouseout", () => hl(a.id, false));
     markers[a.id] = m;
   });
+  if (tempPin && markers[current]) clearTemp();
   if (fit) {
     const pts = LIVE().filter(a => a.lat != null).map(a => [a.lat, a.lng]).concat([LUZERN_HB]);
     map.fitBounds(L.latLngBounds(pts).pad(0.35));
@@ -1809,7 +1835,7 @@ function renderCards(){
         ${scoreDots(a)}
         <div class="badges">${badge(a)}${a.furnished ? '<span class="badge b-blue">Furnished</span>' : ""}${a.plans && a.plans.length ? '<span class="badge b-blue">Floor plan</span>' : ""}${favs.has(a.id) ? '<span class="badge b-or">♥ Shortlisted</span>' : ""}</div>
       </div>
-    </div>`).join("") || `<div style="padding:30px 22px;color:var(--muted);font-size:14px">No options yet. Add one with “+ Add”.</div>`;
+    </div>`).join("") || `<div style="padding:30px 22px;color:var(--muted);font-size:14px">Nothing shortlisted. Shortlist flats with ♥ in the Scout tab and they appear here.</div>`;
   document.querySelectorAll(".card").forEach(c => {
     c.onclick = () => openDetail(c.dataset.id);
     c.onmouseenter = () => markers[c.dataset.id] && markers[c.dataset.id].openTooltip();
@@ -1855,7 +1881,8 @@ function go(d, a){ idx = (idx + d + slides.length) % slides.length; renderGaller
 function kpi(label, value, sub, c){
   return `<div class="kpi ${c && c !== "n" ? "k-" + c : ""}"><span>${label}${c ? dot(c) : ""}</span><b>${value}</b>${sub ? `<em>${sub}</em>` : ""}</div>`;
 }
-function openDetail(id){
+function openDetail(id, from){
+  detailFrom = from || null;
   const a = ANY().find(x => x.id === id); if (!a) return;
   current = id; idx = 0; mode = "photos";
   $("#listview").style.display = "none";
@@ -1863,7 +1890,7 @@ function openDetail(id){
   const j = judge(a);
   const rentPill = { g: ["p-g","Within budget"], y: ["p-y","Above CHF 2,600"], r: ["p-r","Over CHF 3,000"], n: ["p-n","Rent unknown"] }[j.rent];
   d.innerHTML = `
-    <button class="back" id="back">${ICON.left.replace('<svg','<svg width="13" height="13"')} All options</button>
+    <button class="back" id="back">${ICON.left.replace('<svg','<svg width="13" height="13"')} ${detailFrom === "scout" ? "Back to Scout" : "All options"}</button>
     <div class="gallery" id="gal"></div>
     <div class="gtabs" id="gtabs"></div>
     <div class="db">
@@ -1913,11 +1940,17 @@ function openDetail(id){
   $("#back").onclick = closeDetail;
   $("#favb").onclick = () => { toggleFav(a.id); $("#favb").classList.toggle("on", favs.has(a.id)); };
   $("#rmb").onclick = () => askRemove(a.id);
-  drawMarkers();
+  drawMarkers(); clearTemp();
+  if (HAS_MAP && a.lat != null && !markers[a.id]) {
+    tempPin = L.marker([a.lat, a.lng], { icon: L.divIcon({ html: pinHtml(Object.assign({}, a, { _temp: true, _dx: 0 })), className: "", iconSize: [0,0] }), zIndexOffset: 2000 }).addTo(map);
+    tempPin.bindTooltip("Not shortlisted · shown while you look at it", { direction: "top", offset: [0, -46], opacity: 1 });
+  }
   if (HAS_MAP && a.lat != null) map.flyTo([a.lat, a.lng], Math.max(map.getZoom(), 15), { duration: .6 });
   $("#scroll").scrollTop = 0;
 }
 function closeDetail(){
+  clearTemp();
+  if (detailFrom === "scout") { detailFrom = null; setView("scout"); }
   current = null; $("#detail").classList.remove("on"); $("#listview").style.display = "";
   renderCards(); drawMarkers();
 }
@@ -2102,8 +2135,8 @@ function scoutCard(a){
       <h3 data-open="${esc(a.id)}">${esc(a.title)}</h3>
       <div class="meta">${esc(a.address || "")}</div>
       <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
-      ${scoreDots(a)}
-      <div class="badges">${a.portal ? `<span class="badge b-blue">${esc(a.portal)}</span>` : ""}${!seen().includes(a.id) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
+      <div class="score">${ORDER.map(k => `<i class="dot d-${judge(a)[k]}" style="${F.crit.includes(k) ? "" : "opacity:.25"}" title="${RULES[k].label}"></i>`).join("")}<span>${critScore(a)}/${F.crit.length} criteria</span></div>
+      <div class="badges">${isScout(a) ? `<span class="badge b-blue">${esc(a.portal || "scout")}${a.scoutRun ? " · " + esc(runLabel(a.scoutRun)) : ""}</span>` : `<span class="badge b-gone">Our earlier list</span>`}${isScout(a) && !seen().includes(a.id) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
     </div>
     <div class="srow">
       ${dis ? `<button class="btn sec sm" data-undis="${esc(a.id)}">Restore</button>` :
@@ -2114,20 +2147,103 @@ function scoutCard(a){
     </div>
   </div>`;
 }
+const FDEF = { q: "", maxRent: "", minRooms: "", maxWalk: "", maxPt: "", move: "any", balcony: false, view: false, minScore: 0, src: "all", hideSl: false, unknown: true, sort: "score", dir: -1, crit: ORDER.slice() };
+let F = Object.assign({}, FDEF, store.get("luzern-scout-filter", {}));
+const saveF = () => store.set("luzern-scout-filter", F);
+const critScore = a => { const j = judge(a); return F.crit.filter(k => j[k] === "g").length; };
+const critHalf = a => { const j = judge(a); return F.crit.filter(k => j[k] === "y").length; };
+const SORTS = {
+  score: { label: "Criteria matched", key: a => critScore(a) * 10 + critHalf(a) * 0.5, def: -1 },
+  rent:  { label: "Rent", key: a => a.rentGross, def: 1 },
+  walk:  { label: "Walk to HB", key: a => a.walkMin, def: 1 },
+  pt:    { label: "PT to HB", key: a => a.ptMin, def: 1 },
+  move:  { label: "Move-in date", key: a => availSort(a) === "9999" ? null : availSort(a), def: 1 },
+  size:  { label: "Living space", key: a => a.size, def: -1 },
+  rooms: { label: "Rooms", key: a => a.rooms, def: -1 },
+  chf:   { label: "Rent per m²", key: a => a.rentGross && a.size ? a.rentGross / a.size : null, def: 1 },
+  newest:{ label: "Newest first", key: a => a.scoutRun || a.createdAt || "", def: -1 }
+};
+function passes(a){
+  const u = F.unknown, n = v => v == null || v === "";
+  if (F.q) { const t = (a.title + " " + (a.address || "") + " " + (a.letter || "")).toLowerCase(); if (!t.includes(F.q.toLowerCase())) return false; }
+  if (F.maxRent !== "" && (n(a.rentGross) ? !u : a.rentGross > +F.maxRent)) return false;
+  if (F.minRooms !== "" && (n(a.rooms) ? !u : a.rooms < +F.minRooms)) return false;
+  if (F.maxWalk !== "" && (n(a.walkMin) ? !u : a.walkMin > +F.maxWalk)) return false;
+  if (F.maxPt !== "" && (n(a.ptMin) ? !u : a.ptMin > +F.maxPt)) return false;
+  const mv = judge(a).move;
+  if (F.move === "g" && (mv === "n" ? !u : mv !== "g")) return false;
+  if (F.move === "gy" && (mv === "n" ? !u : mv === "r")) return false;
+  if (F.balcony && (a.balcony == null ? !u : !a.balcony)) return false;
+  if (F.view && (a.view == null ? !u : !a.view)) return false;
+  if (critScore(a) < F.minScore) return false;
+  if (F.src === "scout" && !isScout(a)) return false;
+  if (F.src === "mine" && isScout(a)) return false;
+  if (F.hideSl && favs.has(a.id)) return false;
+  return true;
+}
+function sortPool(list){
+  const S = SORTS[F.sort] || SORTS.score;
+  return list.slice().sort((x, y) => {
+    const a = S.key(x), b = S.key(y);
+    if (a == null && b == null) return (x.rentGross || 1e9) - (y.rentGross || 1e9);
+    if (a == null) return 1; if (b == null) return -1;   // unknowns always last
+    const c = a < b ? -1 : a > b ? 1 : 0;
+    return c ? c * F.dir : (x.rentGross || 1e9) - (y.rentGross || 1e9);
+  });
+}
+const opt = (v, label, cur) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${label}</option>`;
+function renderFilters(){
+  const act = ["q","maxRent","minRooms","maxWalk","maxPt"].filter(k => F[k] !== "").length + (F.move !== "any") + F.balcony + F.view + (F.minScore > 0) + (F.src !== "all") + F.hideSl + (F.crit.length < ORDER.length);
+  const wasOpen = $("#sfilters details") ? $("#sfilters details").open : innerWidth > 760;
+  $("#sfilters").innerHTML = `<details ${wasOpen ? "open" : ""}><summary>Filters &amp; sort${act ? ` · ${act} active` : ""} · ${esc(SORTS[F.sort].label)}</summary>
+    <div class="frow" style="margin-top:12px">
+      <label class="fi wide"><span>Search</span><input id="sf-q" value="${esc(F.q)}" placeholder="Street, area, letter"></label>
+      <label class="fi"><span>Max rent (CHF)</span><input id="sf-maxRent" type="number" step="50" min="0" value="${esc(F.maxRent)}" placeholder="Any"></label>
+      <label class="fi"><span>Min rooms</span><select id="sf-minRooms">${opt("", "Any", F.minRooms)}${[2.5, 3, 3.5, 4, 4.5].map(r => opt(r, r + "+", F.minRooms)).join("")}</select></label>
+      <label class="fi"><span>Walk to HB</span><select id="sf-maxWalk">${opt("", "Any", F.maxWalk)}${[10, 15, 20, 25, 30].map(r => opt(r, "≤ " + r + " min", F.maxWalk)).join("")}</select></label>
+      <label class="fi"><span>PT to HB</span><select id="sf-maxPt">${opt("", "Any", F.maxPt)}${[5, 10, 15, 20].map(r => opt(r, "≤ " + r + " min", F.maxPt)).join("")}</select></label>
+      <label class="fi"><span>Move-in</span><select id="sf-move">${opt("any", "Any", F.move)}${opt("g", "Fits 1 March", F.move)}${opt("gy", "Not too late", F.move)}</select></label>
+      <label class="fi"><span>Min. criteria</span><select id="sf-minScore">${[0,1,2,3,4,5,6,7].filter(i => i <= F.crit.length).map(i => opt(i, i ? i + "+ of " + F.crit.length : "Any", F.minScore)).join("")}</select></label>
+      <label class="fi"><span>Show</span><select id="sf-src">${opt("all", "All candidates", F.src)}${opt("scout", "Scout finds", F.src)}${opt("mine", "Our earlier list", F.src)}</select></label>
+    </div>
+    <div class="frow">
+      <label class="ck"><input type="checkbox" id="sf-balcony" ${F.balcony ? "checked" : ""}> Balcony</label>
+      <label class="ck"><input type="checkbox" id="sf-view" ${F.view ? "checked" : ""}> Views</label>
+      <label class="ck"><input type="checkbox" id="sf-hideSl" ${F.hideSl ? "checked" : ""}> Hide shortlisted</label>
+      <label class="ck"><input type="checkbox" id="sf-unknown" ${F.unknown ? "checked" : ""}> Keep flats with unknown values</label>
+      <span class="sp"></span>
+      <label class="fi inl"><span>Sort by</span><select id="sf-sort">${Object.entries(SORTS).map(([k, v]) => opt(k, v.label, F.sort)).join("")}</select></label>
+      <button class="btn sec sm" id="sf-dir" title="Reverse order">${F.dir > 0 ? "↑ Low to high" : "↓ High to low"}</button>
+      <button class="linkbtn" id="sf-reset">Reset</button>
+    </div>
+    <div class="frow crit"><span>Count these criteria:</span>${ORDER.map(k => `<button class="cchip ${F.crit.includes(k) ? "on" : ""}" data-crit="${k}" title="${esc(RULES[k].text)}">${RULES[k].label}</button>`).join("")}</div></details>`;
+  const f = $("#sfilters");
+  ["q", "maxRent"].forEach(k => { const i = f.querySelector("#sf-" + k); i.oninput = () => { F[k] = i.value.trim(); saveF(); renderScoutList(); }; i.onchange = () => renderFilters(); });
+  ["minRooms", "maxWalk", "maxPt", "move", "minScore", "src"].forEach(k => f.querySelector("#sf-" + k).onchange = e => { F[k] = k === "minScore" ? +e.target.value : e.target.value; saveF(); renderFilters(); renderScoutList(); });
+  ["balcony", "view", "hideSl", "unknown"].forEach(k => f.querySelector("#sf-" + k).onchange = e => { F[k] = e.target.checked; saveF(); renderFilters(); renderScoutList(); });
+  f.querySelector("#sf-sort").onchange = e => { F.sort = e.target.value; F.dir = SORTS[F.sort].def; saveF(); renderFilters(); renderScoutList(); };
+  f.querySelector("#sf-dir").onclick = () => { F.dir = -F.dir; saveF(); renderFilters(); renderScoutList(); };
+  f.querySelector("#sf-reset").onclick = () => { F = Object.assign({}, FDEF, { crit: ORDER.slice() }); saveF(); renderFilters(); renderScoutList(); };
+  f.querySelectorAll("[data-crit]").forEach(b => b.onclick = () => { const k = b.dataset.crit; F.crit = F.crit.includes(k) ? F.crit.filter(x => x !== k) : ORDER.filter(x => F.crit.includes(x) || x === k); F.minScore = Math.min(F.minScore, F.crit.length); saveF(); renderFilters(); renderScoutList(); });
+}
 function renderScout(){
-  const all = SCOUT().slice().sort((x, y) => String(y.scoutRun || y.createdAt || "").localeCompare(String(x.scoutRun || x.createdAt || "")));
-  const open = all.filter(a => !removed.has(a.id)), dis = all.filter(a => removed.has(a.id));
-  const fresh = open.filter(a => !favs.has(a.id) && !seen().includes(a.id)).length;
-  const c = $("#cnt-scout"); c.textContent = fresh ? fresh : (open.length || ""); c.classList.toggle("new", !!fresh);
-  if (!all.length) { $("#scoutlist").innerHTML = `<div class="empty">No scout results yet. The scout runs every day at 07:39 and 18:39, and new matches appear here.</div>`; return; }
-  const groups = []; open.forEach(a => { const k = runLabel(a.scoutRun); const g = groups.find(x => x.k === k); g ? g.items.push(a) : groups.push({ k, items: [a] }); });
-  $("#scoutlist").innerHTML = (groups.map(g => `<div class="runh">Scout run · ${esc(g.k)} · ${g.items.length} ${g.items.length === 1 ? "match" : "matches"}</div><div class="sgrid">${g.items.map(scoutCard).join("")}</div>`).join("") || `<div class="empty">Everything has been dismissed.</div>`)
+  const pool = ANY();
+  const fresh = SCOUT().filter(a => !removed.has(a.id) && !favs.has(a.id) && !seen().includes(a.id)).length;
+  const c = $("#cnt-scout"); c.textContent = fresh || ""; c.classList.toggle("new", !!fresh);
+  if (!$("#sfilters").innerHTML) renderFilters();
+  renderScoutList();
+}
+function renderScoutList(){
+  const pool = ANY(), open = pool.filter(a => !removed.has(a.id)), dis = pool.filter(a => removed.has(a.id));
+  const shown = sortPool(open.filter(passes));
+  $("#scount").textContent = `Showing ${shown.length} of ${open.length} candidates · ${open.filter(a => favs.has(a.id)).length} shortlisted`;
+  $("#scoutlist").innerHTML = (shown.length ? `<div class="sgrid">${shown.map(scoutCard).join("")}</div>` : `<div class="empty">${open.length ? "No flats match these filters. Loosen one or press Reset." : "No candidates yet. The scout runs every day at 07:39 and 18:39."}</div>`)
     + (dis.length ? `<details class="dis"><summary>Dismissed (${dis.length})</summary><div class="sgrid" style="margin-top:10px">${dis.map(scoutCard).join("")}</div></details>` : "");
   const sl = $("#scoutlist");
   sl.querySelectorAll("[data-sl]").forEach(b => b.onclick = () => toggleFav(b.dataset.sl));
   sl.querySelectorAll("[data-dis]").forEach(b => b.onclick = () => { const id = b.dataset.dis; removed.add(id); saveAll(); sync.mark(id, "removed", true); refresh(); toast("Dismissed", "Undo", () => { removed.delete(id); saveAll(); sync.mark(id, "removed", false); refresh(); }); });
   sl.querySelectorAll("[data-undis]").forEach(b => b.onclick = () => { removed.delete(b.dataset.undis); saveAll(); sync.mark(b.dataset.undis, "removed", false); refresh(); });
-  sl.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+  sl.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open, "scout"); });
 }
 const QUICK = ["Contact agency", "Book a viewing", "Ask for floor plan", "Send application", "Get documents ready"];
 const today = () => new Date().toISOString().slice(0, 10);
@@ -2224,6 +2340,12 @@ const sync = (() => {
     if (m.error || l.error) { console.warn(m.error || l.error); return; }
     favs = new Set(m.data.filter(r => r.kind === "fav").map(r => r.listing_id));
     removed = new Set(m.data.filter(r => r.kind === "removed").map(r => r.listing_id));
+    if (!favs.has(SEED_ID)) {
+      // one-time: everything that was on the overview before the shortlist existed starts shortlisted
+      const ids = BASE.map(a => a.id).concat(l.data.filter(r => (r.data || {}).source !== "scout").map(r => r.id)).filter(id => !removed.has(id));
+      const r = await sb.from("marks").upsert(ids.concat(SEED_ID).map(id => ({ listing_id: id, kind: "fav" })), { onConflict: "listing_id,kind", ignoreDuplicates: true });
+      if (!r.error) { ids.forEach(id => favs.add(id)); favs.add(SEED_ID); }
+    }
     const baseIds = new Set(BASE.map(a => a.id));
     added = l.data.map(r => Object.assign({}, r.data, { id: r.id, createdAt: r.created_at })).filter(a => !baseIds.has(a.id));
     // listings the scout added without a letter get the next free one
@@ -2235,8 +2357,6 @@ const sync = (() => {
   async function migrateLocal(){
     // first sign-in on this browser: push what was saved locally before syncing existed
     if (store.get("luzern-migrated", false)) return;
-    const rows = [...favs].map(id => ({ listing_id: id, kind: "fav" })).concat([...removed].map(id => ({ listing_id: id, kind: "removed" })));
-    if (rows.length) await sb.from("marks").upsert(rows, { onConflict: "listing_id,kind", ignoreDuplicates: true });
     if (added.length) await sb.from("listings").upsert(added.map(a => ({ id: a.id, data: a })), { onConflict: "id", ignoreDuplicates: true });
     store.set("luzern-migrated", true);
   }
