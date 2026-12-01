@@ -965,6 +965,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   @media (max-width:600px){.lbp,.lbn{display:none}}
   .slide{pointer-events:none}.slide.on{pointer-events:auto}
   .slide img{cursor:zoom-in}
+  .desc{margin:14px 0 4px;font-size:14px;line-height:1.55;color:var(--ink2)}
+  .desc summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:15px;margin-bottom:6px}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1983,6 +1985,7 @@ function openDetail(id, from){
         ${kpi("Walk to HB", a.walkMin != null ? `${a.approx ? "≈ " : ""}${a.walkMin} min` : "—", null, j.walk)}
       </div>
       ${(a.notes || []).map(n => `<div class="note ${/taken down|removed/i.test(n) ? "grey" : ""}">${ICON.info}<div>${esc(n)}</div></div>`).join("")}
+      ${a.description ? `<details class="desc"><summary>Description</summary><div>${esc(a.description).replace(/\n/g, "<br>")}</div></details>` : ""}
       ${a.features && a.features.length ? `<div class="h3">Features</div><div class="chips">${a.features.map(f => `<span class="chip">${esc(f)}</span>`).join("")}</div>` : ""}
       ${a.highlights && a.highlights.length ? `<div class="h3">Highlights</div><ul class="list">${a.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
       <div class="h3">Parking</div><div class="muted">${esc(a.parking || "—")}</div>
@@ -2428,6 +2431,17 @@ const sync = (() => {
       await sb.from("marks").upsert({ listing_id: a.id, kind: "fav" }, { onConflict: "listing_id,kind", ignoreDuplicates: true });
       await sb.from("marks").delete().eq("listing_id", a.id).eq("kind", "removed");
       await sb.from("listings").delete().eq("id", r.id);
+    }
+    // data refreshes left by the scout: rows "__req-refresh-…" with data {refreshId, data}; only scout rows, keeps the page's letter
+    for (const r of l.data.filter(r => r.id.startsWith("__req-refresh-"))) {
+      const d = r.data || {}, a = added.find(x => x.id === d.refreshId);
+      if (a && isScout(a) && d.data && typeof d.data === "object") {
+        const nd = Object.assign({}, d.data, { source: "scout" }); if (a.letter) nd.letter = a.letter;
+        const u = await sb.from("listings").update({ data: nd }).eq("id", a.id);
+        if (u.error) continue;
+        Object.keys(a).forEach(k => { if (k !== "id" && k !== "createdAt") delete a[k]; }); Object.assign(a, nd);
+      }
+      if (a || !d.refreshId) await sb.from("listings").delete().eq("id", r.id);
     }
     saveAll(); refresh();
     if (current && !ALL().some(a => a.id === current) && detailFrom !== "scout") closeDetail();
