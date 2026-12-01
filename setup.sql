@@ -28,3 +28,7 @@ create policy "scout: insert listings" on public.listings for insert to anon wit
 
 -- Live updates between browsers.
 alter publication supabase_realtime add table public.marks, public.listings;
+
+-- Table permissions (newer Supabase projects don't grant these automatically).
+grant select, insert, update, delete on public.marks, public.listings to authenticated;
+grant insert on public.listings to anon;
