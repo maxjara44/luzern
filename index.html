@@ -967,6 +967,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .slide img{cursor:zoom-in}
   .desc{margin:14px 0 4px;font-size:14px;line-height:1.55;color:var(--ink2)}
   .desc summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:15px;margin-bottom:6px}
+  .scard.gone img,.scard.gone .price{opacity:.45;filter:grayscale(1)}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1693,6 +1694,15 @@ const SCOUT = () => added.filter(isScout);
 let actions = store.get("luzern-actions", []);
 const SEED_ID = "__seed_shortlist_v1";
 let rankOrder = store.get("luzern-rank", []);
+let statusOv = store.get("luzern-status", {});   // id -> {status, checkedAt, reason}, set by the scout's link checks
+function applyStatus(){
+  for (const a of ANY()) {
+    const o = statusOv[a.id]; if (!o) continue;
+    if (a._origStatus === undefined) a._origStatus = a.status || null;
+    if (o.status === "off_market") { a.status = "off-market"; a.offAt = o.checkedAt; a.offReason = o.reason || ""; }
+    else if (o.status === "available") { a.status = "available"; delete a.offAt; delete a.offReason; }
+  }
+}
 const ranked = list => { const pos = id => { const i = rankOrder.indexOf(id); return i < 0 ? 1e6 : i; }; return list.slice().sort((x, y) => pos(x.id) - pos(y.id) || scoreOf(y) - scoreOf(x) || (x.rentGross || 1e9) - (y.rentGross || 1e9)); };
 const rankNo = id => { const i = ranked(LIVE()).findIndex(a => a.id === id); return i < 0 ? null : i + 1; };
 function moveRank(id, to){
@@ -1718,7 +1728,7 @@ const chf = n => n == null || n === "" ? "—" : "CHF " + fmt(n);
 const STATUS = { "available":["Available","b-ok"], "off-market":["Off market","b-gone"], "added":["Added by you","b-blue"], "applied":["Applied","b-blue"], "visited":["Visited","b-blue"], "rejected":["Rejected","b-gone"] };
 const isGone = a => a.status === "off-market" || a.status === "rejected";
 const cover = a => a.photos && a.photos[0] ? a.photos[0][0] : "";
-const badge = a => `<span class="badge ${(STATUS[a.status] || STATUS.added)[1]}">${(STATUS[a.status] || STATUS.added)[0]}</span>`;
+const badge = a => `<span class="badge ${(STATUS[a.status] || STATUS.added)[1]}" ${a.offReason ? `title="${esc(a.offReason)}"` : ""}>${(STATUS[a.status] || STATUS.added)[0]}${a.offAt && a.status === "off-market" ? " since " + esc(new Date(a.offAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })) : ""}</span>`;
 const letterEl = (a, cls = "") => `<span class="let ${isGone(a) ? "gone" : ""} ${cls}">${a.letter || "S"}</span>`;
 const yn = v => v === true ? "Yes" : v === false ? "No" : "Unknown";
 const fmtDate = iso => new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -2191,7 +2201,7 @@ const runLabel = iso => { if (!iso) return "Earlier"; const d = new Date(iso); r
 const seen = () => store.get("luzern-scout-seen", []);
 function scoutCard(a){
   const sl = favs.has(a.id), dis = removed.has(a.id);
-  return `<div class="scard ${sl ? "sl" : ""}">
+  return `<div class="scard ${sl ? "sl" : ""} ${isGone(a) ? "gone" : ""}">
     ${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph">⌂</div>`}
     <div>
       <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small></div>
@@ -2199,7 +2209,7 @@ function scoutCard(a){
       <div class="meta">${esc(a.address || "")}</div>
       <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
       <div class="score">${ORDER.map(k => `<i class="dot d-${judge(a)[k]}" style="${F.crit.includes(k) ? "" : "opacity:.25"}" title="${RULES[k].label}"></i>`).join("")}<span>${critScore(a)}/${F.crit.length} criteria</span></div>
-      <div class="badges">${isScout(a) ? `<span class="badge b-blue">${esc(a.portal || "scout")}${a.scoutRun ? " · " + esc(runLabel(a.scoutRun)) : ""}</span>` : `<span class="badge b-gone">Our earlier list</span>`}${isScout(a) && !seen().includes(a.id) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
+      <div class="badges">${isGone(a) ? badge(a) : ""}${isScout(a) ? `<span class="badge b-blue">${esc(a.portal || "scout")}${a.scoutRun ? " · " + esc(runLabel(a.scoutRun)) : ""}</span>` : `<span class="badge b-gone">Our earlier list</span>`}${isScout(a) && !seen().includes(a.id) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
     </div>
     <div class="srow">
       ${dis ? `<button class="btn sec sm" data-undis="${esc(a.id)}">Restore</button>` :
@@ -2418,6 +2428,17 @@ const sync = (() => {
     }
     const baseIds = new Set(BASE.map(a => a.id));
     const rr = l.data.find(r => r.id === "__rank"); if (rr && Array.isArray(rr.data.order)) { rankOrder = rr.data.order; store.set("luzern-rank", rankOrder); }
+    for (const r of l.data.filter(r => r.id.startsWith("__status-"))) statusOv[r.id.slice(9)] = r.data;
+    for (const r of l.data.filter(r => r.id.startsWith("__req-status-"))) {
+      const d = r.data || {};
+      if (d.statusId && (d.status === "off_market" || d.status === "available")) {
+        const v = { status: d.status, checkedAt: d.checkedAt || new Date().toISOString(), reason: d.reason || "" };
+        const u = await sb.from("listings").upsert({ id: "__status-" + d.statusId, data: v }); if (u.error) continue;
+        statusOv[d.statusId] = v;
+      }
+      await sb.from("listings").delete().eq("id", r.id);
+    }
+    store.set("luzern-status", statusOv);
     added = l.data.filter(r => !r.id.startsWith("__")).map(r => Object.assign({}, r.data, { id: r.id, createdAt: r.created_at })).filter(a => !baseIds.has(a.id));
     // listings the scout added without a letter get the next free one
     for (const a of added) if (!a.letter && (!isScout(a) || favs.has(a.id))) { a.letter = nextLetter(); saveListing(a); }
@@ -2443,7 +2464,7 @@ const sync = (() => {
       }
       if (a || !d.refreshId) await sb.from("listings").delete().eq("id", r.id);
     }
-    saveAll(); refresh();
+    applyStatus(); saveAll(); refresh();
     if (current && !ALL().some(a => a.id === current) && detailFrom !== "scout") closeDetail();
   }
   const soon = () => { clearTimeout(timer); timer = setTimeout(pull, 250); };
@@ -2511,6 +2532,7 @@ const sync = (() => {
   return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user };
 })();
 
+applyStatus();
 refresh(true);
 </script>
 </body>
