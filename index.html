@@ -968,6 +968,43 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .desc{margin:14px 0 4px;font-size:14px;line-height:1.55;color:var(--ink2)}
   .desc summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:15px;margin-bottom:6px}
   .scard.gone img,.scard.gone .price{opacity:.45;filter:grayscale(1)}
+  .tfun{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:12px}
+  .tchip{border:1px solid var(--hair);background:#fff;border-radius:99px;padding:5px 12px;font-size:13px;color:var(--ink2);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .tchip b{font-weight:600;color:var(--muted)}
+  .tchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.tchip.on b{color:#fff}
+  .sd{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .s0{--sc:#aeaeb2}.s1{--sc:#0071e3}.s2{--sc:#af52de}.s3{--sc:#ff9500}.s4{--sc:#34c759}.s5{--sc:#ff3b30}
+  .sd{background:var(--sc)}
+  .tnext{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;background:var(--blue-soft);color:var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+  .ttw{overflow-x:auto}
+  .ttable{border-collapse:collapse;width:100%;min-width:1100px;font-size:13.5px;background:#fff}
+  .ttable th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 8px;border-bottom:1px solid var(--hair2);white-space:nowrap;background:var(--bg2)}
+  .ttable td{padding:8px;border-bottom:1px solid var(--hair2);vertical-align:top}
+  .ttable tr.dead td{opacity:.5}
+  .ttable input,.ttable select,.ttable textarea{font:inherit;font-size:13px;width:100%;padding:6px 8px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink)}
+  .ttable input:hover,.ttable textarea:hover,.ttable select:hover{border-color:var(--hair)}
+  .ttable input:focus,.ttable textarea:focus,.ttable select:focus{border-color:var(--blue);background:#fff;outline:none;box-shadow:0 0 0 3px rgba(0,113,227,.15)}
+  .ttable textarea{resize:none;min-height:32px;overflow:hidden}
+  .ttable input.late{color:var(--r);font-weight:600}
+  .tst{font-weight:600;background:color-mix(in srgb,var(--sc) 14%,#fff)!important;color:color-mix(in srgb,var(--sc) 80%,#000)!important;border-radius:99px!important;min-width:150px}
+  .rkc{white-space:nowrap;width:70px}.rkc b{font-size:16px;margin-right:4px}
+  .rka{display:inline-flex;gap:2px}.rbtn.sm{width:24px;height:24px;font-size:12px;border-radius:6px}
+  .flc{min-width:200px}.flw{display:flex;gap:6px;align-items:flex-start}
+  .fl{display:flex;gap:8px;align-items:flex-start;border:0;background:none;text-align:left;cursor:pointer;padding:2px;color:var(--ink);font:inherit;font-size:13px}
+  .fl:hover b{color:var(--blue)}.fl small{color:var(--muted)}
+  .lk{color:var(--muted);text-decoration:none;padding:2px 4px}.lk:hover{color:var(--blue)}
+  .ttable td:nth-child(4){min-width:180px}.ttable td:nth-child(5),.ttable td:nth-child(6){min-width:150px}.ttable td:nth-child(7){min-width:130px}.ttable td:nth-child(8){min-width:220px}
+  .upd{display:block;font-size:11px;color:var(--muted);padding:2px 8px}
+  @media (max-width:760px){
+    .ttable{min-width:0}.ttable thead{display:none}
+    .ttable tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px;padding:12px 4px;border-bottom:1px solid var(--hair2)}
+    .ttable td{border:0;padding:0;display:flex;flex-direction:column;min-width:0!important}
+    .ttable td::before{content:attr(data-l);font-size:11px;color:var(--muted)}
+    .ttable td.flc{grid-column:1/-1;flex-direction:row}.ttable td.flc::before,.ttable td.rkc::before{display:none}
+    .ttable td.rkc{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;width:auto}
+    .ttable td:nth-child(8){grid-column:1/-1}
+    .ttable input,.ttable select,.ttable textarea{border-color:var(--hair)}
+  }
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1087,7 +1124,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
   <!-- SHORTLIST -->
   <section id="shortlist" class="view">
-    <div class="vh"><div><h2>Shortlist</h2><p>Your hearted flats in your shared ranking, with what still has to happen for each. Use the arrows to rank them; new shortlisted flats join at the bottom. The Overview list follows the same order.</p></div></div>
+    <div class="vh"><div><h2>Shortlist</h2><p>Our follow-up tracker: one row per shortlisted flat. Change the status, plan visits and keep notes here; everything syncs between Max and Mile. The ↑↓ arrows set our ranking, which the Overview follows too.</p></div></div>
     <div id="shortbody"></div>
   </section>
 </div>
@@ -2336,56 +2373,68 @@ function actRow(x){
     <button class="x" title="Delete">×</button>
   </div>`;
 }
+const TSTAT = [
+  ["new", "Not contacted", "s0"], ["reached", "Reached out", "s1"], ["waiting", "Waiting for reply", "s1"],
+  ["visit", "Visit planned", "s2"], ["visited", "Visited", "s2"], ["applied", "Applied", "s3"],
+  ["accepted", "Accepted", "s4"], ["declined", "We declined", "s5"], ["rejected", "Rejected", "s5"]
+];
+const TS = Object.fromEntries(TSTAT.map(([k, l, c]) => [k, { l, c }]));
+let track = store.get("luzern-track", {});   // id -> {status, visitAt, contact, next, due, comments, by, at}
+let trackFilter = "all", trackSort = "rank";
+const tr = id => track[id] || {};
+function setTrack(id, patch){
+  track[id] = Object.assign({}, tr(id), patch, { by: sync.who(), at: new Date().toISOString() });
+  store.set("luzern-track", track); sync.saveTrack(id, track[id]);
+}
+const fmtWhen = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
+const ago = iso => { if (!iso) return ""; const m = Math.round((Date.now() - new Date(iso)) / 6e4); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
 function renderShortlist(){
   const ae = document.activeElement;
-  if (ae && $("#shortlist").contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && ae.type !== "checkbox" && $("#shortlist").classList.contains("on")) { renderShortlist.pending = true; return; }
-  const list = ranked(ALL().filter(a => favs.has(a.id) && !removed.has(a.id)));
-  $("#cnt-short").textContent = list.length || "";
-  const openActs = actions.filter(x => !x.done && list.some(a => a.id === x.listing_id)).sort((x, y) => (x.due || "9999").localeCompare(y.due || "9999"));
-  const L = id => (ANY().find(a => a.id === id) || {}).letter || "?";
-  const warn = !sync.signedIn() ? `<div class="warnbox">You're not signed in, so follow-ups stay in this browser. Use “Sign in to share” at the top to sync them with Mile.</div>` : sync.actionsReady() ? "" : `<div class="warnbox">Follow-ups are saved in this browser only until the follow-ups table is set up in Supabase.</div>`;
-  if (!list.length) { $("#shortbody").innerHTML = warn + `<div class="empty">Nothing shortlisted yet. Tap ♥ on an option or a scout find to shortlist it.</div>`; return; }
-  $("#shortbody").innerHTML = warn + (openActs.length ? `<div class="agenda"><h3>Open follow-ups (${openActs.length})</h3><ol>${openActs.slice(0, 8).map(x => `<li><b>${esc(L(x.listing_id))}</b> · ${esc(x.text)}${x.owner ? " · " + esc(x.owner) : ""}${x.due ? ` · <span class="${x.due < today() ? "late" : ""}">${fmtDate(x.due)}</span>` : ""}</li>`).join("")}</ol></div>` : "")
-    + list.map(a => {
-      const acts = actions.filter(x => x.listing_id === a.id).sort((x, y) => (x.done - y.done) || String(x.created_at || "").localeCompare(String(y.created_at || "")));
-      const n = list.indexOf(a) + 1;
-      return `<div class="lcard" data-lid="${esc(a.id)}">
-        <div>
-          <div class="rankbar"><span class="rnum">#${n}</span>
-            <button class="rbtn" data-rk="top" ${n === 1 ? "disabled" : ""} title="Move to top">⤒</button>
-            <button class="rbtn" data-rk="-1" ${n === 1 ? "disabled" : ""} title="Move up">↑</button>
-            <button class="rbtn" data-rk="1" ${n === list.length ? "disabled" : ""} title="Move down">↓</button>
-            <button class="rbtn" data-rk="bottom" ${n === list.length ? "disabled" : ""} title="Move to bottom">⤓</button></div>
-          <div class="top">${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph">⌂</div>`}
-            <div><div class="price" style="font-weight:600;font-size:17px">${letterEl(a)} ${chf(a.rentGross)}</div>
-            <div style="font-size:13.5px;color:var(--ink2);margin-top:2px">${esc(a.title)}</div>
-            <div class="meta" style="font-size:12px;color:var(--muted)">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div></div></div>
-          ${scoreDots(a)}
-          <div class="srow" style="margin-top:10px"><button class="btn sec sm" data-open="${esc(a.id)}">Details</button><a class="btn sec sm" href="${esc(a.url)}" target="_blank" rel="noopener">Listing ↗</a><button class="btn sec sm" data-unsl="${esc(a.id)}">Remove from shortlist</button></div>
-        </div>
-        <div class="acts"><h4>Follow-ups${acts.length ? ` · ${acts.filter(x => x.done).length}/${acts.length} done` : ""}</h4>
-          ${acts.map(actRow).join("") || `<div style="color:var(--muted);font-size:13px;padding:4px 0">No follow-ups yet.</div>`}
-          <form class="addact"><input placeholder="Add a follow-up, e.g. Call agency about viewing" aria-label="New follow-up"><button class="btn sm">Add</button></form>
-          <div class="quick">${QUICK.filter(q => !acts.some(x => x.text === q)).map(q => `<button type="button">${q}</button>`).join("")}</div>
-        </div>
-      </div>`; }).join("");
+  if (ae && $("#shortlist").contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && $("#shortlist").classList.contains("on")) { renderShortlist.pending = true; return; }
+  const all = ranked(ALL().filter(a => favs.has(a.id) && !removed.has(a.id)));
+  $("#cnt-short").textContent = all.length || "";
+  const warn = !sync.signedIn() ? `<div class="warnbox">You're not signed in, so changes here stay in this browser. Use “Sign in to share” at the top to sync them with Mile.</div>` : "";
+  if (!all.length) { $("#shortbody").innerHTML = warn + `<div class="empty">Nothing shortlisted yet. Tap ♥ on a flat in the Scout tab to shortlist it.</div>`; return; }
+  const st = a => tr(a.id).status || "new";
+  const counts = {}; all.forEach(a => counts[st(a)] = (counts[st(a)] || 0) + 1);
+  let list = trackFilter === "all" ? all : trackFilter === "open" ? all.filter(a => !["declined", "rejected"].includes(st(a))) : all.filter(a => st(a) === trackFilter);
+  if (trackSort === "visit") list = list.slice().sort((x, y) => (tr(x.id).visitAt || "9").localeCompare(tr(y.id).visitAt || "9"));
+  if (trackSort === "due") list = list.slice().sort((x, y) => (tr(x.id).due || "9").localeCompare(tr(y.id).due || "9"));
+  if (trackSort === "status") list = list.slice().sort((x, y) => TSTAT.findIndex(t => t[0] === st(y)) - TSTAT.findIndex(t => t[0] === st(x)));
+  const upcoming = all.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= new Date().toISOString().slice(0, 16) && !["declined", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
+  const pos = id => all.findIndex(a => a.id === id) + 1;
+  $("#shortbody").innerHTML = warn + `
+    <div class="tfun">
+      <button class="tchip ${trackFilter === "all" ? "on" : ""}" data-tf="all">All <b>${all.length}</b></button>
+      <button class="tchip ${trackFilter === "open" ? "on" : ""}" data-tf="open">Still in play <b>${all.filter(a => !["declined", "rejected"].includes(st(a))).length}</b></button>
+      ${TSTAT.filter(([k]) => counts[k]).map(([k, l, c]) => `<button class="tchip ${trackFilter === k ? "on" : ""}" data-tf="${k}"><i class="sd ${c}"></i>${l} <b>${counts[k]}</b></button>`).join("")}
+      <span class="sp"></span>
+      <label class="fi inl"><span>Sort</span><select id="tsort">${[["rank", "Our ranking"], ["status", "Status (furthest first)"], ["visit", "Visit date"], ["due", "Next step due"]].map(([v, l]) => `<option value="${v}" ${trackSort === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+    </div>
+    ${upcoming.length ? `<div class="tnext"><b>Upcoming visits</b>${upcoming.slice(0, 4).map(a => `<span><b>${esc(a.letter || "")}</b> ${esc(fmtWhen(tr(a.id).visitAt))}${a.address ? " · " + esc(a.address.split(",")[0]) : ""}</span>`).join("")}</div>` : ""}
+    <div class="tw ttw"><table class="ttable">
+      <thead><tr><th>#</th><th>Flat</th><th>Status</th><th>Visit</th><th>Contact</th><th>Next step</th><th>Due</th><th>Comments</th></tr></thead>
+      <tbody>${list.map(a => { const t = tr(a.id), s = TS[st(a)], late = t.due && t.due < today() && !["declined", "rejected", "accepted"].includes(st(a)); return `
+        <tr data-tid="${esc(a.id)}" class="${["declined", "rejected"].includes(st(a)) ? "dead" : ""}">
+          <td data-l="Rank" class="rkc"><b>${pos(a.id)}</b>${trackSort === "rank" && trackFilter === "all" ? `<span class="rka"><button class="rbtn sm" data-rk="-1" ${pos(a.id) === 1 ? "disabled" : ""} title="Move up">↑</button><button class="rbtn sm" data-rk="1" ${pos(a.id) === all.length ? "disabled" : ""} title="Move down">↓</button></span>` : ""}</td>
+          <td data-l="Flat" class="flc"><div class="flw"><button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${chf(a.rentGross)}</b> · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}<br><small>${esc((a.address || a.title).split(",")[0])}${isGone(a) ? " · off market" : ""}</small></span></button><a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Open listing">↗</a></div></td>
+          <td data-l="Status"><select class="tst ${s.c}" data-f="status">${TSTAT.map(([k, l]) => `<option value="${k}" ${st(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
+          <td data-l="Visit"><input type="datetime-local" data-f="visitAt" value="${esc(t.visitAt || "")}"></td>
+          <td data-l="Contact"><input data-f="contact" value="${esc(t.contact || a.landlord || "")}" placeholder="Name, phone"></td>
+          <td data-l="Next step"><input data-f="next" value="${esc(t.next || "")}" placeholder="e.g. Send documents"></td>
+          <td data-l="Due"><input type="date" data-f="due" class="${late ? "late" : ""}" value="${esc(t.due || "")}"></td>
+          <td data-l="Comments"><textarea data-f="comments" rows="1" placeholder="Notes from calls, visit impressions…">${esc(t.comments || "")}</textarea>${t.at ? `<span class="upd">Updated${t.by ? " by " + esc(t.by) : ""} ${esc(ago(t.at))}</span>` : ""}</td>
+        </tr>`; }).join("")}</tbody>
+    </table></div>`;
   const sb = $("#shortbody");
+  sb.querySelectorAll("[data-tf]").forEach(b => b.onclick = () => { trackFilter = b.dataset.tf; renderShortlist(); });
+  $("#tsort").onchange = e => { trackSort = e.target.value; e.target.blur(); renderShortlist(); };
   sb.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
-  sb.querySelectorAll("[data-unsl]").forEach(b => b.onclick = () => toggleFav(b.dataset.unsl));
-  sb.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => { const id = b.closest(".lcard").dataset.lid, v = b.dataset.rk; moveRank(id, v === "top" || v === "bottom" ? v : +v); requestAnimationFrame(() => { const c = document.querySelector(`.lcard[data-lid="${CSS.escape(id)}"]`); if (c) c.scrollIntoView({ block: "nearest", behavior: "smooth" }); }); });
-  sb.querySelectorAll(".lcard").forEach(card => {
-    const lid = card.dataset.lid;
-    const add = text => { text = text.trim(); if (!text) return; const x = { id: (crypto.randomUUID ? crypto.randomUUID() : "a" + Date.now() + Math.random()), listing_id: lid, text, owner: null, due: null, done: false, created_at: new Date().toISOString() }; actions.push(x); saveActs(); sync.upsertAction(x); renderShortlist(); };
-    card.querySelector(".addact").onsubmit = e => { e.preventDefault(); const i = e.target.querySelector("input"); const v = i.value; i.value = ""; i.blur(); add(v); };
-    card.querySelectorAll(".quick button").forEach(b => b.onclick = () => add(b.textContent));
-    card.querySelectorAll(".act").forEach(row => {
-      const x = actions.find(y => y.id === row.dataset.aid); if (!x) return;
-      const upd = patch => { Object.assign(x, patch); saveActs(); sync.upsertAction(x); };
-      row.querySelector("input[type=checkbox]").onchange = e => { upd({ done: e.target.checked }); renderShortlist(); };
-      row.querySelector("select").onchange = e => { upd({ owner: e.target.value || null }); e.target.blur(); renderShortlist(); };
-      row.querySelector(".due").onchange = e => { upd({ due: e.target.value || null }); e.target.blur(); renderShortlist(); };
-      row.querySelector(".x").onclick = () => { actions = actions.filter(y => y.id !== x.id); saveActs(); sync.deleteAction(x.id); renderShortlist(); toast("Follow-up deleted", "Undo", () => { actions.push(x); saveActs(); sync.upsertAction(x); renderShortlist(); }); };
-    });
+  sb.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => moveRank(b.closest("tr").dataset.tid, +b.dataset.rk));
+  sb.querySelectorAll("tr[data-tid] [data-f]").forEach(el => {
+    const id = el.closest("tr").dataset.tid, f = el.dataset.f;
+    if (el.tagName === "TEXTAREA") { const fit = () => { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }; fit(); el.oninput = fit; }
+    el.onchange = () => { setTrack(id, { [f]: el.value || null }); if (el.tagName === "SELECT" || el.type === "date" || el.type === "datetime-local") { el.blur(); renderShortlist(); } };
   });
 }
 const saveActs = () => store.set("luzern-actions", actions);
@@ -2435,6 +2484,7 @@ const sync = (() => {
     const baseIds = new Set(BASE.map(a => a.id));
     const rr = l.data.find(r => r.id === "__rank"); if (rr && Array.isArray(rr.data.order)) { rankOrder = rr.data.order; store.set("luzern-rank", rankOrder); }
     for (const r of l.data.filter(r => r.id.startsWith("__status-"))) statusOv[r.id.slice(9)] = r.data;
+    track = {}; for (const r of l.data.filter(r => r.id.startsWith("__track-"))) track[r.id.slice(8)] = r.data; store.set("luzern-track", track);
     for (const r of l.data.filter(r => r.id.startsWith("__req-status-"))) {
       const d = r.data || {};
       if (d.statusId && (d.status === "off_market" || d.status === "available")) {
@@ -2500,6 +2550,7 @@ const sync = (() => {
   }
   function saveListing(a){ if (!sb || !user) return; const d = Object.assign({}, a); delete d.createdAt; sb.from("listings").update({ data: d }).eq("id", a.id).then(r => warn(r.error)); }
   async function upsertAction(x){ if (sb && user && actsOk) { const { id, listing_id, text, owner, due, done } = x; warn((await sb.from("actions").upsert({ id, listing_id, text, owner, due, done })).error); } }
+  async function saveTrack(id, v){ if (sb && user) warn((await sb.from("listings").upsert({ id: "__track-" + id, data: v })).error); }
   async function saveRank(order){ if (sb && user) warn((await sb.from("listings").upsert({ id: "__rank", data: { order } })).error); }
   async function deleteAction(id){ if (sb && user && actsOk) warn((await sb.from("actions").delete().eq("id", id)).error); }
   async function addListing(a){ if (sb && user) warn((await sb.from("listings").insert({ id: a.id, data: a })).error); }
@@ -2535,7 +2586,7 @@ const sync = (() => {
     $("#auth-p").textContent = (hp.get("error_code") === "otp_expired" ? "The link has expired or was already used. " : "The link couldn’t sign you in (" + (hp.get("error_description") || hp.get("error")) + "). ") + "Enter your email to get a fresh one, and open it within an hour in Safari or Chrome.";
     $("#authov").classList.add("on");
   }
-  return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user };
+  return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user, saveTrack, who: () => user ? (/mil/i.test(user.email) ? "Mile" : /max/i.test(user.email) ? "Max" : user.email.split("@")[0]) : "" };
 })();
 
 applyStatus();
