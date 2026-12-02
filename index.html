@@ -973,7 +973,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .tchip b{font-weight:600;color:var(--muted)}
   .tchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.tchip.on b{color:#fff}
   .sd{width:8px;height:8px;border-radius:50%;display:inline-block}
-  .s0{--sc:#aeaeb2}.s1{--sc:#0071e3}.s2{--sc:#af52de}.s3{--sc:#ff9500}.s4{--sc:#34c759}.s5{--sc:#ff3b30}.s6{--sc:#a2845e}
+  .s0{--sc:#aeaeb2}.s1{--sc:#0071e3}.s2{--sc:#af52de}.s3{--sc:#ff9500}.s4{--sc:#34c759}.s5{--sc:#ff3b30}.s6{--sc:#a2845e}.s7{--sc:#30b0c7}.s8{--sc:#5856d6}
   .sd{background:var(--sc)}
   .tnext{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;background:var(--blue-soft);color:var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px}
   .ttw{overflow-x:auto}
@@ -2374,12 +2374,14 @@ function actRow(x){
   </div>`;
 }
 const TSTAT = [
-  ["new", "Not contacted", "s0"], ["reached", "Reached out", "s1"], ["waiting", "Waiting for reply", "s1"], ["full", "Visits fully booked", "s6"],
-  ["visit", "Visit planned", "s2"], ["visited", "Visited", "s2"], ["applied", "Applied", "s3"],
-  ["accepted", "Accepted", "s4"], ["declined", "We declined", "s5"], ["rejected", "Rejected", "s5"]
+  ["new", "Not contacted", "s0"], ["reached", "Reached out", "s1"], ["visit", "Visit planned", "s2"], ["full", "Visits fully booked", "s6"],
+  ["followup", "Follow-up required", "s3"], ["visited", "Visited – follow up", "s7"], ["applied", "Applied", "s8"],
+  ["discarded", "Discarded", "s5"], ["accepted", "Accepted", "s4"], ["rejected", "Rejected", "s5"]
 ];
+const LEGACY = { waiting: "followup", declined: "discarded" };   // statuses Max retired on 2 Dec
 const TS = Object.fromEntries(TSTAT.map(([k, l, c]) => [k, { l, c }]));
-let track = store.get("luzern-track", {});   // id -> {status, visitAt, contact, next, due, comments, by, at}
+let track = store.get("luzern-track", {});
+for (const id of Object.keys(track)) if (track[id] && LEGACY[track[id].status]) track[id].status = LEGACY[track[id].status];   // id -> {status, visitAt, contact, next, due, comments, by, at}
 let trackFilter = "all", trackSort = "rank";
 const tr = id => track[id] || {};
 function setTrack(id, patch){
@@ -2397,16 +2399,16 @@ function renderShortlist(){
   if (!all.length) { $("#shortbody").innerHTML = warn + `<div class="empty">Nothing shortlisted yet. Tap ♥ on a flat in the Scout tab to shortlist it.</div>`; return; }
   const st = a => tr(a.id).status || "new";
   const counts = {}; all.forEach(a => counts[st(a)] = (counts[st(a)] || 0) + 1);
-  let list = trackFilter === "all" ? all : trackFilter === "open" ? all.filter(a => !["declined", "rejected"].includes(st(a))) : all.filter(a => st(a) === trackFilter);
+  let list = trackFilter === "all" ? all : trackFilter === "open" ? all.filter(a => !["discarded", "rejected"].includes(st(a))) : all.filter(a => st(a) === trackFilter);
   if (trackSort === "visit") list = list.slice().sort((x, y) => (tr(x.id).visitAt || "9").localeCompare(tr(y.id).visitAt || "9"));
   if (trackSort === "due") list = list.slice().sort((x, y) => (tr(x.id).due || "9").localeCompare(tr(y.id).due || "9"));
   if (trackSort === "status") list = list.slice().sort((x, y) => TSTAT.findIndex(t => t[0] === st(y)) - TSTAT.findIndex(t => t[0] === st(x)));
-  const upcoming = all.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= new Date().toISOString().slice(0, 16) && !["declined", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
+  const upcoming = all.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= new Date().toISOString().slice(0, 16) && !["discarded", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
   const pos = id => all.findIndex(a => a.id === id) + 1;
   $("#shortbody").innerHTML = warn + `
     <div class="tfun">
       <button class="tchip ${trackFilter === "all" ? "on" : ""}" data-tf="all">All <b>${all.length}</b></button>
-      <button class="tchip ${trackFilter === "open" ? "on" : ""}" data-tf="open">Still in play <b>${all.filter(a => !["declined", "rejected"].includes(st(a))).length}</b></button>
+      <button class="tchip ${trackFilter === "open" ? "on" : ""}" data-tf="open">Still in play <b>${all.filter(a => !["discarded", "rejected"].includes(st(a))).length}</b></button>
       ${TSTAT.filter(([k]) => counts[k]).map(([k, l, c]) => `<button class="tchip ${trackFilter === k ? "on" : ""}" data-tf="${k}"><i class="sd ${c}"></i>${l} <b>${counts[k]}</b></button>`).join("")}
       <span class="sp"></span>
       <label class="fi inl"><span>Sort</span><select id="tsort">${[["rank", "Our ranking"], ["status", "Status (furthest first)"], ["visit", "Visit date"], ["due", "Next step due"]].map(([v, l]) => `<option value="${v}" ${trackSort === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
@@ -2414,8 +2416,8 @@ function renderShortlist(){
     ${upcoming.length ? `<div class="tnext"><b>Upcoming visits</b>${upcoming.slice(0, 4).map(a => `<span><b>${esc(a.letter || "")}</b> ${esc(fmtWhen(tr(a.id).visitAt))}${a.address ? " · " + esc(a.address.split(",")[0]) : ""}</span>`).join("")}</div>` : ""}
     <div class="tw ttw"><table class="ttable">
       <thead><tr><th>#</th><th>Flat</th><th>Status</th><th>Visit</th><th>Contact</th><th>Next step</th><th>Due</th><th>Comments</th></tr></thead>
-      <tbody>${list.map(a => { const t = tr(a.id), s = TS[st(a)], late = t.due && t.due < today() && !["declined", "rejected", "accepted"].includes(st(a)); return `
-        <tr data-tid="${esc(a.id)}" class="${["declined", "rejected"].includes(st(a)) ? "dead" : ""}">
+      <tbody>${list.map(a => { const t = tr(a.id), s = TS[st(a)], late = t.due && t.due < today() && !["discarded", "rejected", "accepted"].includes(st(a)); return `
+        <tr data-tid="${esc(a.id)}" class="${["discarded", "rejected"].includes(st(a)) ? "dead" : ""}">
           <td data-l="Rank" class="rkc"><b>${pos(a.id)}</b>${trackSort === "rank" && trackFilter === "all" ? `<span class="rka"><button class="rbtn sm" data-rk="-1" ${pos(a.id) === 1 ? "disabled" : ""} title="Move up">↑</button><button class="rbtn sm" data-rk="1" ${pos(a.id) === all.length ? "disabled" : ""} title="Move down">↓</button></span>` : ""}</td>
           <td data-l="Flat" class="flc"><div class="flw"><button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${chf(a.rentGross)}</b> · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}<br><small>${esc((a.address || a.title).split(",")[0])}${isGone(a) ? " · off market" : ""}</small></span></button><a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Open listing">↗</a></div></td>
           <td data-l="Status"><select class="tst ${s.c}" data-f="status">${TSTAT.map(([k, l]) => `<option value="${k}" ${st(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
@@ -2492,6 +2494,7 @@ const sync = (() => {
       for (const id of ids) { track[id] = Object.assign({}, track[id] || {}, patch, { by: "Claude", at: new Date().toISOString() }); await saveTrack(id, track[id]); }
       await sb.from("listings").delete().eq("id", r.id);
     }
+    for (const id of Object.keys(track)) { const st0 = (track[id] || {}).status; if (LEGACY[st0]) { track[id] = Object.assign({}, track[id], { status: LEGACY[st0] }); await saveTrack(id, track[id]); } }
     store.set("luzern-track", track);
     for (const r of l.data.filter(r => r.id.startsWith("__req-status-"))) {
       const d = r.data || {};
