@@ -973,7 +973,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .tchip b{font-weight:600;color:var(--muted)}
   .tchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}.tchip.on b{color:#fff}
   .sd{width:8px;height:8px;border-radius:50%;display:inline-block}
-  .s0{--sc:#aeaeb2}.s1{--sc:#0071e3}.s2{--sc:#af52de}.s3{--sc:#ff9500}.s4{--sc:#34c759}.s5{--sc:#ff3b30}
+  .s0{--sc:#aeaeb2}.s1{--sc:#0071e3}.s2{--sc:#af52de}.s3{--sc:#ff9500}.s4{--sc:#34c759}.s5{--sc:#ff3b30}.s6{--sc:#a2845e}
   .sd{background:var(--sc)}
   .tnext{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;background:var(--blue-soft);color:var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px}
   .ttw{overflow-x:auto}
@@ -2374,7 +2374,7 @@ function actRow(x){
   </div>`;
 }
 const TSTAT = [
-  ["new", "Not contacted", "s0"], ["reached", "Reached out", "s1"], ["waiting", "Waiting for reply", "s1"],
+  ["new", "Not contacted", "s0"], ["reached", "Reached out", "s1"], ["waiting", "Waiting for reply", "s1"], ["full", "Visits fully booked", "s6"],
   ["visit", "Visit planned", "s2"], ["visited", "Visited", "s2"], ["applied", "Applied", "s3"],
   ["accepted", "Accepted", "s4"], ["declined", "We declined", "s5"], ["rejected", "Rejected", "s5"]
 ];
@@ -2484,7 +2484,15 @@ const sync = (() => {
     const baseIds = new Set(BASE.map(a => a.id));
     const rr = l.data.find(r => r.id === "__rank"); if (rr && Array.isArray(rr.data.order)) { rankOrder = rr.data.order; store.set("luzern-rank", rankOrder); }
     for (const r of l.data.filter(r => r.id.startsWith("__status-"))) statusOv[r.id.slice(9)] = r.data;
-    track = {}; for (const r of l.data.filter(r => r.id.startsWith("__track-"))) track[r.id.slice(8)] = r.data; store.set("luzern-track", track);
+    track = {}; for (const r of l.data.filter(r => r.id.startsWith("__track-"))) track[r.id.slice(8)] = r.data;
+    // tracker changes left by Claude (anon can only insert): "__req-track-…" {trackId, patch} or {ifStatus, patch} for every row with that status
+    for (const r of l.data.filter(r => r.id.startsWith("__req-track-"))) {
+      const d = r.data || {}, patch = d.patch || {};
+      const ids = d.trackId ? [d.trackId] : d.ifStatus ? Object.keys(track).filter(id => (track[id] || {}).status === d.ifStatus) : [];
+      for (const id of ids) { track[id] = Object.assign({}, track[id] || {}, patch, { by: "Claude", at: new Date().toISOString() }); await saveTrack(id, track[id]); }
+      await sb.from("listings").delete().eq("id", r.id);
+    }
+    store.set("luzern-track", track);
     for (const r of l.data.filter(r => r.id.startsWith("__req-status-"))) {
       const d = r.data || {};
       if (d.statusId && (d.status === "off_market" || d.status === "available")) {
