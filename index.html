@@ -977,7 +977,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .sd{background:var(--sc)}
   .tnext{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;background:var(--blue-soft);color:var(--ink);border-radius:12px;padding:10px 14px;margin-bottom:12px}
   .ttw{overflow-x:auto}
-  .ttable{border-collapse:collapse;width:100%;min-width:1100px;font-size:13.5px;background:#fff}
+  .ttable{border-collapse:collapse;width:100%;min-width:960px;font-size:13.5px;background:#fff}
   .ttable th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);padding:10px 8px;border-bottom:1px solid var(--hair2);white-space:nowrap;background:var(--bg2)}
   .ttable td{padding:8px;border-bottom:1px solid var(--hair2);vertical-align:top}
   .ttable tr.dead td{opacity:.5}
@@ -993,7 +993,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .fl{display:flex;gap:8px;align-items:flex-start;border:0;background:none;text-align:left;cursor:pointer;padding:2px;color:var(--ink);font:inherit;font-size:13px}
   .fl:hover b{color:var(--blue)}.fl small{color:var(--muted)}
   .lk{color:var(--muted);text-decoration:none;padding:2px 4px}.lk:hover{color:var(--blue)}
-  .ttable td:nth-child(4){min-width:180px}.ttable td:nth-child(5),.ttable td:nth-child(6){min-width:150px}.ttable td:nth-child(7){min-width:130px}.ttable td:nth-child(8){min-width:220px}
+  .ttable td:nth-child(4){min-width:180px}.ttable td:nth-child(5){min-width:170px}.ttable td:nth-child(6){min-width:300px}
   .upd{display:block;font-size:11px;color:var(--muted);padding:2px 8px}
   @media (max-width:760px){
     .ttable{min-width:0}.ttable thead{display:none}
@@ -1002,7 +1002,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .ttable td::before{content:attr(data-l);font-size:11px;color:var(--muted)}
     .ttable td.flc{grid-column:1/-1;flex-direction:row}.ttable td.flc::before,.ttable td.rkc::before{display:none}
     .ttable td.rkc{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px;width:auto}
-    .ttable td:nth-child(8){grid-column:1/-1}
+    .ttable td:nth-child(6){grid-column:1/-1}
     .ttable input,.ttable select,.ttable textarea{border-color:var(--hair)}
   }
   .tstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
@@ -1870,6 +1870,17 @@ const ICON = {
 let current = null, detailFrom = null, tempPin = null;
 const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
+const PAGE_VERSION = "3 Dec 14:40";
+$("#updated").insertAdjacentHTML("afterend", ` <span style="font-size:13px;color:var(--muted)">· page ${PAGE_VERSION}</span>`);
+// tell the viewer when a newer version of this page has been published (phones like to keep old copies)
+async function checkVersion(){
+  try {
+    const t = await (await fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" })).text();
+    const m = t.match(/const PAGE_VERSION = "([^"]+)"/);
+    if (m && m[1] !== PAGE_VERSION) toast("A newer version of the tracker is available", "Reload", () => location.reload());
+  } catch (e) {}
+}
+if (location.protocol.startsWith("http")) { setTimeout(checkVersion, 5000); setInterval(checkVersion, 10 * 60e3); document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); }); }
 
 /* Toast */
 let toastTimer;
@@ -2486,11 +2497,11 @@ function renderShortlist(){
       <button class="tchip ${trackFilter === "open" ? "on" : ""}" data-tf="open">Still in play <b>${all.filter(a => !["discarded", "rejected"].includes(st(a))).length}</b></button>
       ${TSTAT.filter(([k]) => counts[k]).map(([k, l, c]) => `<button class="tchip ${trackFilter === k ? "on" : ""}" data-tf="${k}"><i class="sd ${c}"></i>${l} <b>${counts[k]}</b></button>`).join("")}
       <span class="sp"></span>
-      <label class="fi inl"><span>Sort</span><select id="tsort">${[["rank", "Our ranking"], ["status", "Status (furthest first)"], ["visit", "Visit date"], ["due", "Next step due"]].map(([v, l]) => `<option value="${v}" ${trackSort === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="fi inl"><span>Sort</span><select id="tsort">${[["rank", "Our ranking"], ["status", "Status (furthest first)"], ["visit", "Visit date"]].map(([v, l]) => `<option value="${v}" ${trackSort === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
     </div>
     ${upcoming.length ? `<div class="tnext"><b>Upcoming visits</b>${upcoming.slice(0, 4).map(a => `<span><b>${esc(a.letter || "")}</b> ${esc(fmtWhen(tr(a.id).visitAt))}${a.address ? " · " + esc(a.address.split(",")[0]) : ""}</span>`).join("")}</div>` : ""}
     <div class="tw ttw"><table class="ttable">
-      <thead><tr><th>#</th><th>Flat</th><th>Status</th><th>Visit</th><th>Contact</th><th>Next step</th><th>Due</th><th>Comments</th></tr></thead>
+      <thead><tr><th>#</th><th>Flat</th><th>Status</th><th>Visit</th><th>Contact</th><th>Comments</th></tr></thead>
       <tbody>${list.map(a => { const t = tr(a.id), s = TS[st(a)], late = t.due && t.due < today() && !["discarded", "rejected", "accepted"].includes(st(a)); return `
         <tr data-tid="${esc(a.id)}" class="${["discarded", "rejected"].includes(st(a)) ? "dead" : ""}">
           <td data-l="Rank" class="rkc"><b>${pos(a.id)}</b>${trackSort === "rank" && trackFilter === "all" ? `<span class="rka"><button class="rbtn sm" data-rk="-1" ${pos(a.id) === 1 ? "disabled" : ""} title="Move up">↑</button><button class="rbtn sm" data-rk="1" ${pos(a.id) === all.length ? "disabled" : ""} title="Move down">↓</button></span>` : ""}</td>
@@ -2498,8 +2509,6 @@ function renderShortlist(){
           <td data-l="Status"><select class="tst ${s.c}" data-f="status">${TSTAT.map(([k, l]) => `<option value="${k}" ${st(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
           <td data-l="Visit"><input type="datetime-local" data-f="visitAt" value="${esc(t.visitAt || "")}"></td>
           <td data-l="Contact"><input data-f="contact" value="${esc(t.contact || a.landlord || "")}" placeholder="Name, phone"></td>
-          <td data-l="Next step"><input data-f="next" value="${esc(t.next || "")}" placeholder="e.g. Send documents"></td>
-          <td data-l="Due"><input type="date" data-f="due" class="${late ? "late" : ""}" value="${esc(t.due || "")}"></td>
           <td data-l="Comments"><textarea data-f="comments" rows="1" placeholder="Notes from calls, visit impressions…">${esc(t.comments || "")}</textarea>${t.at ? `<span class="upd">Updated${t.by ? " by " + esc(t.by) : ""} ${esc(ago(t.at))}</span>` : ""}</td>
         </tr>`; }).join("")}</tbody>
     </table></div>`;
