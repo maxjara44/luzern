@@ -2542,7 +2542,7 @@ function renderTodos(){
   const list = ALL().filter(a => favs.has(a.id) && !removed.has(a.id));
   const st = a => tr(a.id).status || "new";
   const nowL = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16), td = today();
-  const visits = list.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= nowL.slice(0, 10) && !["discarded", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
+  const visits = list.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= nowL.slice(0, 10) && !["visited", "applied", "accepted", "discarded", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
   const missed = list.filter(a => st(a) === "visit" && tr(a.id).visitAt && tr(a.id).visitAt < nowL);
   const acts = list.filter(a => ACTION[st(a)] && !(st(a) === "visit")).concat(missed);
   const overdue = acts.filter(a => tr(a.id).due && tr(a.id).due < td);
@@ -2557,7 +2557,7 @@ function renderTodos(){
     return `<div class="trow ${late ? "late" : ""}">
       <div class="tw1">${flat(a)}</div>
       <div class="tw2"><div class="what">${esc(what)}</div><div class="sub">${t.contact ? "☎ " + esc(t.contact) : ""}${t.comments ? `<span class="cm">${esc(t.comments.length > 140 ? "…" + t.comments.slice(-140) : t.comments)}</span>` : ""}</div></div>
-      <div class="tw3">${t.due ? `<span class="due ${late ? "late" : ""}">${late ? "Overdue · " : "Due "}${fmtDate(t.due)}</span>` : ""}${stSel(a)}</div>
+      <div class="tw3">${miss ? `<button class="btn sm" data-vis="${esc(a.id)}">✓ Mark as visited</button>` : ""}${t.due ? `<span class="due ${late ? "late" : ""}">${late ? "Overdue · " : "Due "}${fmtDate(t.due)}</span>` : ""}${stSel(a)}</div>
     </div>`; };
   const group = (title, items, cls = "") => items.length ? `<div class="tgroup ${cls}"><h3>${title} <small>${items.length}</small></h3>${items.map(row).join("")}</div>` : "";
   const byPr = {}; doing.forEach(a => { const k = overdue.includes(a) ? "Overdue" : missed.includes(a) ? "Visit happened – update status" : ACTION[st(a)].title; (byPr[k] = byPr[k] || []).push(a); });
@@ -2575,7 +2575,7 @@ function renderTodos(){
           <div class="vdate"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></div>
           <div class="vmain"><div class="vtime">${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? ' <span class="badge b-or">Today</span>' : ""}</div>${flat(a)}
             <div class="sub">${t.contact ? "☎ " + esc(t.contact) : ""}</div>
-            <div class="vact"><a class="btn sec sm" href="${icsFor(a, t)}" download="visit-${esc(a.letter || "flat")}.ics">Add to calendar</a><a class="btn sec sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address || "")}" target="_blank" rel="noopener">Directions ↗</a></div></div>
+            <div class="vact"><button class="btn sm" data-vis="${esc(a.id)}">✓ Mark as visited</button><a class="btn sec sm" href="${icsFor(a, t)}" download="visit-${esc(a.letter || "flat")}.ics">Add to calendar</a><a class="btn sec sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address || "")}" target="_blank" rel="noopener">Directions ↗</a></div></div>
         </div>`; }).join("") : `<div class="empty sm">No visits planned. Set a visit time in the Shortlist.</div>`}
       </div>
       <div class="tcol wide">
@@ -2585,6 +2585,7 @@ function renderTodos(){
       </div>
     </div>`;
   box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+  box.querySelectorAll("[data-vis]").forEach(b => b.onclick = () => { const id = b.dataset.vis; setTrack(id, { status: "visited" }); renderShortlist(); renderTodos(); renderVisited(); toast("Marked as visited. Add your review in the Visited tab", "Open Visited", () => setView("visited")); });
   box.querySelectorAll("[data-st]").forEach(el => el.onchange = () => { const id = el.dataset.st; el.blur(); setTrack(id, { status: el.value }); renderShortlist(); renderTodos(); toast("Status updated"); });
 }
 
