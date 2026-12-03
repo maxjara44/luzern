@@ -1005,6 +1005,31 @@ svg.leaflet-image-layer.leaflet-interactive path {
     .ttable td:nth-child(8){grid-column:1/-1}
     .ttable input,.ttable select,.ttable textarea{border-color:var(--hair)}
   }
+  .tstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+  .tstats>div{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:14px 18px}
+  .tstats b{display:block;font-size:30px;font-weight:600;letter-spacing:-.03em}.tstats span{font-size:12px;color:var(--muted)}
+  .tstats .bad b{color:var(--r)}
+  .tcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:22px;align-items:start}
+  .th2{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0 0 10px}
+  .vcard{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:14px;margin-bottom:10px}
+  .vdate{background:var(--blue);color:#fff;border-radius:12px;text-align:center;padding:8px 0;align-self:start}
+  .vdate b{display:block;font-size:24px;line-height:1.1}.vdate span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;opacity:.9;display:block}
+  .vtime{font-size:18px;font-weight:600;margin-bottom:4px}
+  .vact{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .tgroup{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:6px 14px 4px;margin-bottom:12px}
+  .tgroup h3{font-size:14px;margin:8px 0 4px}.tgroup h3 small{color:var(--muted);font-weight:500}
+  .tgroup.od{border-color:var(--r)}.tgroup.od h3{color:var(--r)}
+  .trow{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--hair2)}
+  .trow .what{font-size:14px;font-weight:600}
+  .sub{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:2px;margin-top:2px}
+  .sub .cm{overflow-wrap:anywhere}
+  .tw3{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+  .tw3 select{font:inherit;font-size:12.5px;padding:5px 8px;border:0}
+  .due{font-size:12px;color:var(--muted);white-space:nowrap}.due.late{color:var(--r);font-weight:600}
+  .empty.sm{padding:22px}
+  @media (max-width:600px){.seg .cnt:not(.new){display:none}.seg button{white-space:nowrap;font-size:12.5px}}
+  @media (max-width:900px){.tcols{grid-template-columns:minmax(0,1fr)}.tstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:600px){.trow{grid-template-columns:minmax(0,1fr)}.tw3{flex-direction:row;align-items:center;justify-content:space-between}}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1054,9 +1079,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="logo"><div class="dot">⌂</div>Luzern</div>
   <div class="seg" id="viewseg">
     <button data-v="overview" class="on">Overview</button>
-    <button data-v="details">Details</button>
+    <button data-v="todos">To-Dos <span class="cnt" id="cnt-todo"></span></button>
     <button data-v="scout">Scout <span class="cnt" id="cnt-scout"></span></button>
     <button data-v="shortlist">Shortlist <span class="cnt" id="cnt-short"></span></button>
+    <button data-v="details">Details</button>
   </div>
   <div class="navr"><button class="btn sm sec" id="syncbtn" title="Sync">Sign in to share</button><button class="btn sm" id="addbtn">+ Add option</button></div>
 </nav>
@@ -1112,6 +1138,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <div class="tw"><table id="tbl"></table></div>
     <div class="legendrow" id="criteria"></div>
     <footer>Data from the listings as of the date above · Travel times are estimates to Luzern main station (HB)</footer>
+  </section>
+
+  <!-- TO-DOS -->
+  <section id="todos" class="view">
+    <div class="vh"><div><h2>To-Dos Summary</h2><p>What needs doing next and which visits are coming up, pulled from the Shortlist. Change a status here and the Shortlist updates too.</p></div></div>
+    <div id="todobody"></div>
   </section>
 
   <!-- SCOUT -->
@@ -2386,7 +2418,7 @@ let trackFilter = "all", trackSort = "rank";
 const tr = id => track[id] || {};
 function setTrack(id, patch){
   track[id] = Object.assign({}, tr(id), patch, { by: sync.who(), at: new Date().toISOString() });
-  store.set("luzern-track", track); sync.saveTrack(id, track[id]);
+  store.set("luzern-track", track); sync.saveTrack(id, track[id]); renderTodos();
 }
 const fmtWhen = iso => { if (!iso) return ""; const d = new Date(iso); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
 const ago = iso => { if (!iso) return ""; const m = Math.round((Date.now() - new Date(iso)) / 6e4); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " d ago"; };
@@ -2442,17 +2474,88 @@ function renderShortlist(){
 const saveActs = () => store.set("luzern-actions", actions);
 document.addEventListener("focusout", () => setTimeout(() => { if (renderShortlist.pending && !$("#shortlist").contains(document.activeElement)) { renderShortlist.pending = false; renderShortlist(); } }, 0));
 
+
+/* ============================================================
+   To-Dos summary: upcoming visits + actions, derived from the tracker
+   ============================================================ */
+const ACTION = {
+  followup: { title: "Follow-up required", def: "Follow up with the agency", pr: 1 },
+  visited:  { title: "Visited – decide and follow up", def: "Decide: apply or discard", pr: 2 },
+  new:      { title: "Not contacted yet", def: "Contact the agency for a visit", pr: 4 },
+  full:     { title: "Visits fully booked", def: "Ask for a new slot or a waiting list", pr: 5 },
+  applied:  { title: "Applied – waiting on landlord", def: "Chase if no answer within a week", pr: 6 },
+  reached:  { title: "Reached out – waiting for a reply", def: "Chase if no reply in 3 days", pr: 7 }
+};
+function icsFor(a, t){
+  const d = new Date(t.visitAt), e = new Date(d.getTime() + 30 * 6e4), z = x => x.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Luzern tracker//EN", "BEGIN:VEVENT", "UID:" + a.id + "-" + z(d) + "@luzern", "DTSTAMP:" + z(new Date()), "DTSTART:" + z(d), "DTEND:" + z(e),
+    "SUMMARY:Visit " + (a.letter || "") + " " + (a.address || a.title).split(",")[0], "LOCATION:" + (a.address || "").replace(/,/g, "\\,"), "DESCRIPTION:" + (t.contact || "") + " " + (a.url || ""), "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+}
+function renderTodos(){
+  const box = $("#todobody"); if (!box) return;
+  const ae = document.activeElement;
+  if (ae && box.contains(ae) && ae.tagName === "SELECT") return;
+  const list = ALL().filter(a => favs.has(a.id) && !removed.has(a.id));
+  const st = a => tr(a.id).status || "new";
+  const nowL = new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16), td = today();
+  const visits = list.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= nowL.slice(0, 10) && !["discarded", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
+  const missed = list.filter(a => st(a) === "visit" && tr(a.id).visitAt && tr(a.id).visitAt < nowL);
+  const acts = list.filter(a => ACTION[st(a)] && !(st(a) === "visit")).concat(missed);
+  const overdue = acts.filter(a => tr(a.id).due && tr(a.id).due < td);
+  const prio = a => overdue.includes(a) ? 0 : missed.includes(a) ? 1.5 : ACTION[st(a)].pr;
+  acts.sort((x, y) => prio(x) - prio(y) || (tr(x.id).due || "9").localeCompare(tr(y.id).due || "9") || rankNo(x.id) - rankNo(y.id));
+  const doing = acts.filter(a => prio(a) <= 5), waiting = acts.filter(a => prio(a) > 5);
+  $("#cnt-todo").textContent = doing.length || ""; $("#cnt-todo").classList.toggle("new", overdue.length > 0);
+  const flat = a => `<button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${esc((a.address || a.title).split(",")[0])}</b><br><small>${chf(a.rentGross)} · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}</small></span></button>`;
+  const stSel = a => `<select class="tst ${TS[st(a)].c}" data-st="${esc(a.id)}">${TSTAT.map(([k, l]) => `<option value="${k}" ${st(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+  const row = a => { const t = tr(a.id), late = t.due && t.due < td, miss = missed.includes(a);
+    const what = miss ? "Visit on " + fmtWhen(t.visitAt) + " has passed: how did it go?" : (t.next || ACTION[st(a)].def);
+    return `<div class="trow ${late ? "late" : ""}">
+      <div class="tw1">${flat(a)}</div>
+      <div class="tw2"><div class="what">${esc(what)}</div><div class="sub">${t.contact ? "☎ " + esc(t.contact) : ""}${t.comments ? `<span class="cm">${esc(t.comments.length > 140 ? "…" + t.comments.slice(-140) : t.comments)}</span>` : ""}</div></div>
+      <div class="tw3">${t.due ? `<span class="due ${late ? "late" : ""}">${late ? "Overdue · " : "Due "}${fmtDate(t.due)}</span>` : ""}${stSel(a)}</div>
+    </div>`; };
+  const group = (title, items, cls = "") => items.length ? `<div class="tgroup ${cls}"><h3>${title} <small>${items.length}</small></h3>${items.map(row).join("")}</div>` : "";
+  const byPr = {}; doing.forEach(a => { const k = overdue.includes(a) ? "Overdue" : missed.includes(a) ? "Visit happened – update status" : ACTION[st(a)].title; (byPr[k] = byPr[k] || []).push(a); });
+  box.innerHTML = `
+    <div class="tstats">
+      <div><b>${visits.length}</b><span>Upcoming visits</span></div>
+      <div><b>${doing.length}</b><span>Actions for us</span></div>
+      <div class="${overdue.length ? "bad" : ""}"><b>${overdue.length}</b><span>Overdue</span></div>
+      <div><b>${waiting.length}</b><span>Waiting on others</span></div>
+    </div>
+    <div class="tcols">
+      <div class="tcol">
+        <h2 class="th2">Upcoming visits</h2>
+        ${visits.length ? visits.map(a => { const t = tr(a.id), d = new Date(t.visitAt); return `<div class="vcard">
+          <div class="vdate"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></div>
+          <div class="vmain"><div class="vtime">${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? ' <span class="badge b-or">Today</span>' : ""}</div>${flat(a)}
+            <div class="sub">${t.contact ? "☎ " + esc(t.contact) : ""}</div>
+            <div class="vact"><a class="btn sec sm" href="${icsFor(a, t)}" download="visit-${esc(a.letter || "flat")}.ics">Add to calendar</a><a class="btn sec sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address || "")}" target="_blank" rel="noopener">Directions ↗</a></div></div>
+        </div>`; }).join("") : `<div class="empty sm">No visits planned. Set a visit time in the Shortlist.</div>`}
+      </div>
+      <div class="tcol wide">
+        <h2 class="th2">Actions for us</h2>
+        ${Object.keys(byPr).length ? Object.entries(byPr).map(([k, v]) => group(k, v, k === "Overdue" ? "od" : "")).join("") : `<div class="empty sm">Nothing to do right now.</div>`}
+        ${waiting.length ? `<details class="dis"><summary>Waiting on others (${waiting.length})</summary>${Object.entries(waiting.reduce((m, a) => ((m[ACTION[st(a)].title] = m[ACTION[st(a)].title] || []).push(a), m), {})).map(([k, v]) => group(k, v)).join("")}</details>` : ""}
+      </div>
+    </div>`;
+  box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+  box.querySelectorAll("[data-st]").forEach(el => el.onchange = () => { const id = el.dataset.st; el.blur(); setTrack(id, { status: el.value }); renderShortlist(); renderTodos(); toast("Status updated"); });
+}
+
 /* ============================================================
    View switch & refresh
    ============================================================ */
 function setView(v){
-  ["overview", "details", "scout", "shortlist"].forEach(x => $("#" + x).classList.toggle("on", x === v));
+  ["overview", "todos", "details", "scout", "shortlist"].forEach(x => $("#" + x).classList.toggle("on", x === v));
   document.querySelectorAll("#viewseg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   if (v === "overview" && HAS_MAP) setTimeout(() => map.invalidateSize(), 50);
   if (v === "scout") setTimeout(() => { store.set("luzern-scout-seen", SCOUT().map(a => a.id)); const c = $("#cnt-scout"); c.classList.remove("new"); }, 4000);
 }
 document.querySelectorAll("#viewseg button").forEach(b => b.onclick = () => setView(b.dataset.v));
-function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); renderScout(); renderShortlist(); }
+function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); renderScout(); renderShortlist(); renderTodos(); }
 
 /* ============================================================
    Live sync (Supabase): favourites, removals and added options
