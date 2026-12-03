@@ -2267,7 +2267,11 @@ $("#q").oninput = renderTable;
    Scout results → Shortlist → Follow-ups
    ============================================================ */
 const runLabel = iso => { if (!iso) return "Earlier"; const d = new Date(iso); return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) + ", " + d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); };
-const seen = () => store.get("luzern-scout-seen", []);
+// "New" = found after this browser last opened the Scout tab (fixed for this page load, so it doesn't vanish while you look)
+const SCOUT_PREV = store.get("luzern-scout-last", null) || (store.get("luzern-scout-seen", null) ? new Date(Date.now() - 864e5).toISOString() : "1970");
+const foundAt = a => a.scoutRun || a.createdAt || "";
+const isNew = a => isScout(a) && foundAt(a) > SCOUT_PREV;
+const latestRun = () => SCOUT().map(foundAt).sort().pop() || "";
 function scoutCard(a){
   const sl = favs.has(a.id), dis = removed.has(a.id);
   return `<div class="scard ${sl ? "sl" : ""} ${isGone(a) ? "gone" : ""}">
@@ -2278,7 +2282,7 @@ function scoutCard(a){
       <div class="meta">${esc(a.address || "")}</div>
       <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
       <div class="score">${ORDER.map(k => `<i class="dot d-${judge(a)[k]}" style="${F.crit.includes(k) ? "" : "opacity:.25"}" title="${RULES[k].label}"></i>`).join("")}<span>${critScore(a)}/${F.crit.length} criteria</span></div>
-      <div class="badges">${isGone(a) ? badge(a) : ""}${isScout(a) ? `<span class="badge b-blue">${esc(a.portal || "scout")}${a.scoutRun ? " · " + esc(runLabel(a.scoutRun)) : ""}</span>` : `<span class="badge b-gone">Our earlier list</span>`}${isScout(a) && !seen().includes(a.id) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
+      <div class="badges">${isGone(a) ? badge(a) : ""}${isScout(a) ? `<span class="badge b-blue">${esc(a.portal || "scout")}${a.scoutRun ? " · " + esc(runLabel(a.scoutRun)) : ""}</span>` : `<span class="badge b-gone">Our earlier list</span>`}${isScout(a) && isNew(a) && !sl && !dis ? '<span class="badge b-y">New</span>' : ""}${sl ? `<span class="badge b-or">♥ Shortlisted as ${esc(a.letter)}</span>` : ""}</div>
     </div>
     <div class="srow">
       ${dis ? `<button class="btn sec sm" data-undis="${esc(a.id)}">Restore</button>` :
@@ -2291,7 +2295,7 @@ function scoutCard(a){
 }
 const plzOf = a => { const z = String(a.zip || "").match(/\b\d{4}\b/) || String(a.address || "").match(/\b(6\d{3})\b/); return z ? z[0] : ""; };
 const placeOf = a => { if (a.city) return a.city; const m = String(a.address || "").match(/\b6\d{3}\s+([^,]+)/); return m ? m[1].trim() : ""; };
-const FDEF = { zips: [], q: "", maxRent: "", minRooms: "", maxWalk: "", maxPt: "", move: "any", balcony: false, view: false, minScore: 0, src: "all", hideSl: false, unknown: true, sort: "score", dir: -1, crit: ORDER.slice() };
+const FDEF = { found: "any", zips: [], q: "", maxRent: "", minRooms: "", maxWalk: "", maxPt: "", move: "any", balcony: false, view: false, minScore: 0, src: "all", hideSl: false, unknown: true, sort: "score", dir: -1, crit: ORDER.slice() };
 let F = Object.assign({}, FDEF, store.get("luzern-scout-filter", {}));
 const saveF = () => store.set("luzern-scout-filter", F);
 const critScore = a => { const j = judge(a); return F.crit.filter(k => j[k] === "g").length; };
@@ -2305,7 +2309,7 @@ const SORTS = {
   size:  { label: "Living space", key: a => a.size, def: -1 },
   rooms: { label: "Rooms", key: a => a.rooms, def: -1 },
   chf:   { label: "Rent per m²", key: a => a.rentGross && a.size ? a.rentGross / a.size : null, def: 1 },
-  newest:{ label: "Newest first", key: a => a.scoutRun || a.createdAt || "", def: -1 }
+  newest:{ label: "Newest first", key: a => foundAt(a), def: -1 }
 };
 function passes(a){
   const u = F.unknown, n = v => v == null || v === "";
@@ -2320,6 +2324,12 @@ function passes(a){
   if (F.balcony && (a.balcony == null ? !u : !a.balcony)) return false;
   if (F.view && (a.view == null ? !u : !a.view)) return false;
   if (F.zips && F.zips.length && !F.zips.includes(plzOf(a))) return false;
+  if (F.found !== "any") {
+    const f = foundAt(a);
+    if (F.found === "new" && !isNew(a)) return false;
+    if (F.found === "latest" && (!isScout(a) || f !== latestRun())) return false;
+    if ((F.found === "24h" || F.found === "3d") && (!isScout(a) || f < new Date(Date.now() - (F.found === "24h" ? 1 : 3) * 864e5).toISOString())) return false;
+  }
   if (critScore(a) < F.minScore) return false;
   if (F.src === "scout" && !isScout(a)) return false;
   if (F.src === "mine" && isScout(a)) return false;
@@ -2338,7 +2348,7 @@ function sortPool(list){
 }
 const opt = (v, label, cur) => `<option value="${v}" ${String(cur) === String(v) ? "selected" : ""}>${label}</option>`;
 function renderFilters(){
-  const act = (F.zips && F.zips.length ? 1 : 0) + ["q","maxRent","minRooms","maxWalk","maxPt"].filter(k => F[k] !== "").length + (F.move !== "any") + F.balcony + F.view + (F.minScore > 0) + (F.src !== "all") + F.hideSl + (F.crit.length < ORDER.length);
+  const act = (F.found !== "any") + (F.zips && F.zips.length ? 1 : 0) + ["q","maxRent","minRooms","maxWalk","maxPt"].filter(k => F[k] !== "").length + (F.move !== "any") + F.balcony + F.view + (F.minScore > 0) + (F.src !== "all") + F.hideSl + (F.crit.length < ORDER.length);
   const wasOpen = $("#sfilters details") ? $("#sfilters details").open : innerWidth > 760;
   $("#sfilters").innerHTML = `<details ${wasOpen ? "open" : ""}><summary>Filters &amp; sort${act ? ` · ${act} active` : ""} · ${esc(SORTS[F.sort].label)}</summary>
     <div class="frow" style="margin-top:12px">
@@ -2349,6 +2359,7 @@ function renderFilters(){
       <label class="fi"><span>PT to HB</span><select id="sf-maxPt">${opt("", "Any", F.maxPt)}${[5, 10, 15, 20].map(r => opt(r, "≤ " + r + " min", F.maxPt)).join("")}</select></label>
       <label class="fi"><span>Move-in</span><select id="sf-move">${opt("any", "Any", F.move)}${opt("g", "Fits 1 March", F.move)}${opt("gy", "Not too late", F.move)}</select></label>
       <label class="fi"><span>Min. criteria</span><select id="sf-minScore">${[0,1,2,3,4,5,6,7].filter(i => i <= F.crit.length).map(i => opt(i, i ? i + "+ of " + F.crit.length : "Any", F.minScore)).join("")}</select></label>
+      <label class="fi"><span>Found</span><select id="sf-found">${opt("any", "Any time", F.found)}${opt("new", "New since my last look (" + SCOUT().filter(a => isNew(a) && !removed.has(a.id)).length + ")", F.found)}${opt("latest", "Latest scout run", F.found)}${opt("24h", "Last 24 hours", F.found)}${opt("3d", "Last 3 days", F.found)}</select></label>
       <label class="fi"><span>Show</span><select id="sf-src">${opt("all", "All candidates", F.src)}${opt("scout", "Scout finds", F.src)}${opt("mine", "Our earlier list", F.src)}</select></label>
     </div>
     <div class="frow">
@@ -2365,7 +2376,7 @@ function renderFilters(){
     <div class="frow crit"><span>Count these criteria:</span>${ORDER.map(k => `<button class="cchip ${F.crit.includes(k) ? "on" : ""}" data-crit="${k}" title="${esc(RULES[k].text)}">${RULES[k].label}</button>`).join("")}</div></details>`;
   const f = $("#sfilters");
   ["q", "maxRent"].forEach(k => { const i = f.querySelector("#sf-" + k); i.oninput = () => { F[k] = i.value.trim(); saveF(); renderScoutList(); }; i.onchange = () => renderFilters(); });
-  ["minRooms", "maxWalk", "maxPt", "move", "minScore", "src"].forEach(k => f.querySelector("#sf-" + k).onchange = e => { F[k] = k === "minScore" ? +e.target.value : e.target.value; saveF(); renderFilters(); renderScoutList(); });
+  ["found", "minRooms", "maxWalk", "maxPt", "move", "minScore", "src"].forEach(k => f.querySelector("#sf-" + k).onchange = e => { F[k] = k === "minScore" ? +e.target.value : e.target.value; saveF(); renderFilters(); renderScoutList(); });
   ["balcony", "view", "hideSl", "unknown"].forEach(k => f.querySelector("#sf-" + k).onchange = e => { F[k] = e.target.checked; saveF(); renderFilters(); renderScoutList(); });
   f.querySelector("#sf-sort").onchange = e => { F.sort = e.target.value; F.dir = SORTS[F.sort].def; saveF(); renderFilters(); renderScoutList(); };
   f.querySelector("#sf-dir").onclick = () => { F.dir = -F.dir; saveF(); renderFilters(); renderScoutList(); };
@@ -2376,7 +2387,7 @@ function renderFilters(){
 }
 function renderScout(){
   const pool = ANY();
-  const fresh = SCOUT().filter(a => !removed.has(a.id) && !favs.has(a.id) && !seen().includes(a.id)).length;
+  const fresh = SCOUT().filter(a => !removed.has(a.id) && !favs.has(a.id) && isNew(a)).length;
   const c = $("#cnt-scout"); c.textContent = fresh || ""; c.classList.toggle("new", !!fresh);
   if (!$("#sfilters").innerHTML) renderFilters();
   renderScoutList();
@@ -2552,7 +2563,7 @@ function setView(v){
   ["overview", "todos", "details", "scout", "shortlist"].forEach(x => $("#" + x).classList.toggle("on", x === v));
   document.querySelectorAll("#viewseg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   if (v === "overview" && HAS_MAP) setTimeout(() => map.invalidateSize(), 50);
-  if (v === "scout") setTimeout(() => { store.set("luzern-scout-seen", SCOUT().map(a => a.id)); const c = $("#cnt-scout"); c.classList.remove("new"); }, 4000);
+  if (v === "scout") { store.set("luzern-scout-last", new Date().toISOString()); $("#cnt-scout").classList.remove("new"); }
 }
 document.querySelectorAll("#viewseg button").forEach(b => b.onclick = () => setView(b.dataset.v));
 function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); renderScout(); renderShortlist(); renderTodos(); }
