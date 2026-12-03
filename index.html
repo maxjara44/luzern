@@ -1030,6 +1030,31 @@ svg.leaflet-image-layer.leaflet-interactive path {
   @media (max-width:600px){.seg .cnt:not(.new){display:none}.seg button{white-space:nowrap;font-size:12.5px}}
   @media (max-width:900px){.tcols{grid-template-columns:minmax(0,1fr)}.tstats{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:600px){.trow{grid-template-columns:minmax(0,1fr)}.tw3{flex-direction:row;align-items:center;justify-content:space-between}}
+  .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,560px),1fr));gap:16px}
+  .vcardx{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;gap:14px}
+  .vh2{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center}
+  .vh2 img,.vh2 .ph{width:96px;height:76px;object-fit:cover;border-radius:10px;background:var(--bg2);display:grid;place-items:center;color:var(--muted)}
+  .vh2m{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .pill2{display:inline-block;font-size:12px;padding:3px 10px;border-radius:99px;font-weight:600;background:color-mix(in srgb,var(--sc) 14%,#fff);color:color-mix(in srgb,var(--sc) 80%,#000)}
+  .avg{text-align:center;min-width:78px;border-radius:14px;padding:8px 10px;background:var(--bg2)}
+  .avg b{display:block;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1}.avg span{font-size:11px;color:var(--muted)}
+  .avg.hi{background:var(--g-soft)}.avg.hi b{color:var(--g)}.avg.mid{background:var(--y-soft)}.avg.lo{background:var(--r-soft)}.avg.lo b{color:var(--r)}
+  .revs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .rev{background:var(--bg2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .rh{display:flex;justify-content:space-between;align-items:baseline}.rh small{color:var(--muted);font-size:11px}
+  .score10{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+  .score10 button{border:0;border-radius:6px;height:28px;font-size:12px;font-weight:600;background:#fff;color:var(--ink2);cursor:pointer;padding:0}
+  .score10 button.fill{background:var(--blue-soft);color:var(--blue)}.score10 button.on{background:var(--blue);color:#fff}
+  .score10 button:disabled{cursor:default}
+  .rev textarea,.vfoot textarea{font:inherit;font-size:13.5px;width:100%;padding:8px 10px;border:1px solid var(--hair);border-radius:10px;background:#fff;resize:vertical;color:var(--ink)}
+  .rtext{font-size:13.5px;white-space:pre-wrap;color:var(--ink2)}
+  .vfoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
+  .dseg{display:flex;background:var(--bg2);border-radius:10px;padding:3px;gap:2px}
+  .dseg button{border:0;background:transparent;font-size:12.5px;font-weight:500;color:var(--ink2);padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
+  .dseg button.on{background:color-mix(in srgb,var(--sc) 16%,#fff);color:color-mix(in srgb,var(--sc) 80%,#000);box-shadow:0 1px 3px rgba(0,0,0,.1);font-weight:600}
+  .vfoot .fi{gap:6px}.vfoot small{font-size:11px}
+  @media (max-width:600px){.revs,.vfoot{grid-template-columns:minmax(0,1fr)}.vh2{grid-template-columns:72px minmax(0,1fr) auto}.vh2 img,.vh2 .ph{width:72px;height:60px}
+    nav .seg{overflow-x:auto;scrollbar-width:none}nav .seg button{flex:0 0 auto;padding:6px 10px}}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1080,6 +1105,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <div class="seg" id="viewseg">
     <button data-v="overview" class="on">Overview</button>
     <button data-v="todos">To-Dos <span class="cnt" id="cnt-todo"></span></button>
+    <button data-v="visited">Visited <span class="cnt" id="cnt-vis"></span></button>
     <button data-v="scout">Scout <span class="cnt" id="cnt-scout"></span></button>
     <button data-v="shortlist">Shortlist <span class="cnt" id="cnt-short"></span></button>
     <button data-v="details">Details</button>
@@ -1144,6 +1170,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
   <section id="todos" class="view">
     <div class="vh"><div><h2>To-Dos Summary</h2><p>What needs doing next and which visits are coming up, pulled from the Shortlist. Change a status here and the Shortlist updates too.</p></div></div>
     <div id="todobody"></div>
+  </section>
+
+  <!-- VISITED -->
+  <section id="visited" class="view">
+    <div class="vh"><div><h2>Visited</h2><p>Every flat we've seen in person. Each of us scores it out of 10 and writes a short review, we note what the application needs, and we decide whether to apply. Cards are sorted by our average score.</p></div></div>
+    <div id="visbody"></div>
   </section>
 
   <!-- SCOUT -->
@@ -2556,17 +2588,72 @@ function renderTodos(){
   box.querySelectorAll("[data-st]").forEach(el => el.onchange = () => { const id = el.dataset.st; el.blur(); setTrack(id, { status: el.value }); renderShortlist(); renderTodos(); toast("Status updated"); });
 }
 
+
+/* ============================================================
+   Visited: post-visit reviews (per person), requirements, decision
+   ============================================================ */
+let reviews = store.get("luzern-reviews", {});   // listing id -> { max:{score,text,at}, mile:{…}, shared:{requirements, decision, by, at} }
+const PEOPLE = [["max", "Max"], ["mile", "Mile"]];
+const DECIDE = [["apply", "We'll apply", "s4"], ["undecided", "Undecided", "s0"], ["no", "Not applying", "s5"]];
+const rv = id => reviews[id] || {};
+const avgScore = id => { const v = PEOPLE.map(([k]) => (rv(id)[k] || {}).score).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+function setReview(id, part, patch){
+  const r = reviews[id] = reviews[id] || {};
+  r[part] = Object.assign({}, r[part] || {}, patch, { listing: id, at: new Date().toISOString() }, part === "shared" ? { by: sync.who() } : {});
+  store.set("luzern-reviews", reviews); sync.saveReview(id, part, r[part]);
+}
+const wasVisited = a => { const t = tr(a.id), st0 = t.status || "new"; return ["visited", "applied", "accepted"].includes(st0) || (["rejected", "discarded"].includes(st0) && ((t.visitAt && new Date(t.visitAt) < new Date()) || !!reviews[a.id])); };
+function renderVisited(){
+  const box = $("#visbody"); if (!box) return;
+  const ae = document.activeElement; if (ae && box.contains(ae) && ae.tagName === "TEXTAREA") { renderVisited.pending = true; return; }
+  const me = (sync.who() || "").toLowerCase();
+  const list = ANY().filter(a => favs.has(a.id) && wasVisited(a)).sort((x, y) => (avgScore(y.id) ?? -1) - (avgScore(x.id) ?? -1) || rankNo(x.id) - rankNo(y.id));
+  $("#cnt-vis").textContent = list.length || "";
+  if (!list.length) { box.innerHTML = `<div class="empty">No visited flats yet. When a flat's status in the Shortlist becomes “Visited – follow up”, it appears here.</div>`; return; }
+  box.innerHTML = (me === "max" || me === "mile" ? "" : `<div class="warnbox">${sync.signedIn() ? "Your login isn't recognised as Max or Mile, so both columns are editable." : "Sign in so your review is saved under your name and synced. Until then both columns are editable in this browser."}</div>`)
+  + `<div class="vgrid">${list.map(a => { const r = rv(a.id), sh = r.shared || {}, avg = avgScore(a.id), t = tr(a.id), dec = sh.decision || "undecided";
+    return `<div class="vcardx" data-vid="${esc(a.id)}">
+      <div class="vh2">
+        ${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph">⌂</div>`}
+        <div class="vh2m"><button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${esc((a.address || a.title).split(",")[0])}</b><br><small>${chf(a.rentGross)} · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}${t.visitAt ? " · visited " + esc(fmtDate(t.visitAt.slice(0, 10))) : ""}</small></span></button>
+          <span class="${TS[t.status || "new"].c} pill2">${TS[t.status || "new"].l}</span></div>
+        <div class="avg ${avg == null ? "none" : avg >= 7.5 ? "hi" : avg >= 5 ? "mid" : "lo"}"><b>${avg == null ? "–" : (Math.round(avg * 10) / 10).toString().replace(".0", "")}</b><span>/ 10 avg</span></div>
+      </div>
+      <div class="revs">${PEOPLE.map(([k, name]) => { const x = r[k] || {}, mine = !me || (me !== "max" && me !== "mile") || me === k; return `
+        <div class="rev ${mine ? "" : "ro"}"><div class="rh"><b>${name}</b>${x.at ? `<small>${esc(ago(x.at))}</small>` : ""}</div>
+          <div class="score10">${[1,2,3,4,5,6,7,8,9,10].map(n => `<button ${mine ? "" : "disabled"} class="${x.score === n ? "on" : ""} ${x.score != null && n <= x.score ? "fill" : ""}" data-sc="${k}" data-n="${n}">${n}</button>`).join("")}</div>
+          ${mine ? `<textarea data-rt="${k}" rows="3" placeholder="How was the visit? Light, noise, condition, neighbourhood, landlord…">${esc(x.text || "")}</textarea>` : `<div class="rtext">${x.text ? esc(x.text) : `<span class="muted">No review from ${name} yet.</span>`}</div>`}
+        </div>`; }).join("")}</div>
+      <div class="vfoot">
+        <label class="fi wide"><span>Special requirements for the application</span><textarea data-req rows="2" placeholder="e.g. Betreibungsauszug, 3 payslips, ID copies, application form by Friday">${esc(sh.requirements || "")}</textarea></label>
+        <div class="fi"><span>Do we apply?</span><div class="dseg">${DECIDE.map(([k, l, c]) => `<button class="${c} ${dec === k ? "on" : ""}" data-dec="${k}">${l}</button>`).join("")}</div>
+          ${dec === "apply" && t.status !== "applied" && t.status !== "accepted" ? `<button class="linkbtn" data-mkst="applied">Mark as Applied in the Shortlist</button>` : ""}
+          ${dec === "no" && t.status !== "discarded" ? `<button class="linkbtn" data-mkst="discarded">Mark as Discarded in the Shortlist</button>` : ""}
+          ${sh.by && sh.at ? `<small class="muted">Last changed by ${esc(sh.by)} ${esc(ago(sh.at))}</small>` : ""}</div>
+      </div>
+    </div>`; }).join("")}</div>`;
+  box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+  box.querySelectorAll(".vcardx").forEach(c => {
+    const id = c.dataset.vid;
+    c.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { const cur = (rv(id)[b.dataset.sc] || {}).score; setReview(id, b.dataset.sc, { score: cur === +b.dataset.n ? null : +b.dataset.n }); renderVisited(); });
+    c.querySelectorAll("[data-rt]").forEach(t => { t.onchange = () => setReview(id, t.dataset.rt, { text: t.value }); t.onblur = () => setTimeout(() => { if (renderVisited.pending) { renderVisited.pending = false; renderVisited(); } }, 0); });
+    const rq = c.querySelector("[data-req]"); rq.onchange = () => setReview(id, "shared", { requirements: rq.value }); rq.onblur = () => setTimeout(() => { if (renderVisited.pending) { renderVisited.pending = false; renderVisited(); } }, 0);
+    c.querySelectorAll("[data-dec]").forEach(b => b.onclick = () => { setReview(id, "shared", { decision: b.dataset.dec }); renderVisited(); });
+    c.querySelectorAll("[data-mkst]").forEach(b => b.onclick = () => { setTrack(id, { status: b.dataset.mkst }); renderShortlist(); renderVisited(); toast("Status updated"); });
+  });
+}
+
 /* ============================================================
    View switch & refresh
    ============================================================ */
 function setView(v){
-  ["overview", "todos", "details", "scout", "shortlist"].forEach(x => $("#" + x).classList.toggle("on", x === v));
+  ["overview", "todos", "visited", "details", "scout", "shortlist"].forEach(x => $("#" + x).classList.toggle("on", x === v));
   document.querySelectorAll("#viewseg button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   if (v === "overview" && HAS_MAP) setTimeout(() => map.invalidateSize(), 50);
   if (v === "scout") { store.set("luzern-scout-last", new Date().toISOString()); $("#cnt-scout").classList.remove("new"); }
 }
 document.querySelectorAll("#viewseg button").forEach(b => b.onclick = () => setView(b.dataset.v));
-function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); renderScout(); renderShortlist(); renderTodos(); }
+function refresh(fit){ renderStats(); if (!current) renderCards(); drawMarkers(fit); renderTable(); renderScout(); renderShortlist(); renderTodos(); renderVisited(); }
 
 /* ============================================================
    Live sync (Supabase): favourites, removals and added options
@@ -2601,6 +2688,8 @@ const sync = (() => {
     const rr = l.data.find(r => r.id === "__rank"); if (rr && Array.isArray(rr.data.order)) { rankOrder = rr.data.order; store.set("luzern-rank", rankOrder); }
     for (const r of l.data.filter(r => r.id.startsWith("__status-"))) statusOv[r.id.slice(9)] = r.data;
     track = {}; for (const r of l.data.filter(r => r.id.startsWith("__track-"))) track[r.id.slice(8)] = r.data;
+    reviews = {}; for (const r of l.data.filter(r => r.id.startsWith("__review-"))) { const m = r.id.match(/^__review-(max|mile|shared)-/); const lid = (r.data || {}).listing; if (m && lid) (reviews[lid] = reviews[lid] || {})[m[1]] = r.data; }
+    store.set("luzern-reviews", reviews);
     // tracker changes left by Claude (anon can only insert): "__req-track-…" {trackId, patch} or {ifStatus, patch} for every row with that status
     for (const r of l.data.filter(r => r.id.startsWith("__req-track-"))) {
       const d = r.data || {}, patch = d.patch || {};
@@ -2675,6 +2764,7 @@ const sync = (() => {
   }
   function saveListing(a){ if (!sb || !user) return; const d = Object.assign({}, a); delete d.createdAt; sb.from("listings").update({ data: d }).eq("id", a.id).then(r => warn(r.error)); }
   async function upsertAction(x){ if (sb && user && actsOk) { const { id, listing_id, text, owner, due, done } = x; warn((await sb.from("actions").upsert({ id, listing_id, text, owner, due, done })).error); } }
+  async function saveReview(id, part, v){ if (sb && user) warn((await sb.from("listings").upsert({ id: "__review-" + part + "-" + id, data: v })).error); }
   async function saveTrack(id, v){ if (sb && user) warn((await sb.from("listings").upsert({ id: "__track-" + id, data: v })).error); }
   async function saveRank(order){ if (sb && user) warn((await sb.from("listings").upsert({ id: "__rank", data: { order } })).error); }
   async function deleteAction(id){ if (sb && user && actsOk) warn((await sb.from("actions").delete().eq("id", id)).error); }
@@ -2711,7 +2801,7 @@ const sync = (() => {
     $("#auth-p").textContent = (hp.get("error_code") === "otp_expired" ? "The link has expired or was already used. " : "The link couldn’t sign you in (" + (hp.get("error_description") || hp.get("error")) + "). ") + "Enter your email to get a fresh one, and open it within an hour in Safari or Chrome.";
     $("#authov").classList.add("on");
   }
-  return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user, saveTrack, who: () => user ? (/mil/i.test(user.email) ? "Mile" : /max/i.test(user.email) ? "Max" : user.email.split("@")[0]) : "" };
+  return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user, saveTrack, saveReview, who: () => user ? (/mil/i.test(user.email) ? "Mile" : /max/i.test(user.email) ? "Max" : user.email.split("@")[0]) : "" };
 })();
 
 applyStatus();
