@@ -1055,6 +1055,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .vfoot .fi{gap:6px}.vfoot small{font-size:11px}
   @media (max-width:600px){.revs,.vfoot{grid-template-columns:minmax(0,1fr)}.vh2{grid-template-columns:72px minmax(0,1fr) auto}.vh2 img,.vh2 .ph{width:72px;height:60px}
     nav .seg{overflow-x:auto;scrollbar-width:none}nav .seg button{flex:0 0 auto;padding:6px 10px}}
+  .vin{display:flex;align-items:center;gap:2px}
+  .vclr{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}
+  .vclr:hover{color:var(--r);background:var(--r-soft)}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1870,7 +1873,7 @@ const ICON = {
 let current = null, detailFrom = null, tempPin = null;
 const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
-const PAGE_VERSION = "3 Dec 14:40";
+const PAGE_VERSION = "4 Dec 14:10";
 $("#updated").insertAdjacentHTML("afterend", ` <span style="font-size:13px;color:var(--muted)">· page ${PAGE_VERSION}</span>`);
 // tell the viewer when a newer version of this page has been published (phones like to keep old copies)
 async function checkVersion(){
@@ -2507,7 +2510,7 @@ function renderShortlist(){
           <td data-l="Rank" class="rkc"><b>${pos(a.id)}</b>${trackSort === "rank" && trackFilter === "all" ? `<span class="rka"><button class="rbtn sm" data-rk="-1" ${pos(a.id) === 1 ? "disabled" : ""} title="Move up">↑</button><button class="rbtn sm" data-rk="1" ${pos(a.id) === all.length ? "disabled" : ""} title="Move down">↓</button></span>` : ""}</td>
           <td data-l="Flat" class="flc"><div class="flw"><button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${chf(a.rentGross)}</b> · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}<br><small>${esc((a.address || a.title).split(",")[0])}${isGone(a) ? " · off market" : ""}</small></span></button><a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Open listing">↗</a></div></td>
           <td data-l="Status"><select class="tst ${s.c}" data-f="status">${TSTAT.map(([k, l]) => `<option value="${k}" ${st(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
-          <td data-l="Visit"><input type="datetime-local" data-f="visitAt" value="${esc(t.visitAt || "")}"></td>
+          <td data-l="Visit"><div class="vin"><input type="datetime-local" data-f="visitAt" value="${esc(t.visitAt || "")}">${t.visitAt ? `<button class="vclr" data-clrvisit title="Remove visit date">×</button>` : ""}</div></td>
           <td data-l="Contact"><input data-f="contact" value="${esc(t.contact || a.landlord || "")}" placeholder="Name, phone"></td>
           <td data-l="Comments"><textarea data-f="comments" rows="1" placeholder="Notes from calls, visit impressions…">${esc(t.comments || "")}</textarea>${t.at ? `<span class="upd">Updated${t.by ? " by " + esc(t.by) : ""} ${esc(ago(t.at))}</span>` : ""}</td>
         </tr>`; }).join("")}</tbody>
@@ -2517,6 +2520,7 @@ function renderShortlist(){
   $("#tsort").onchange = e => { trackSort = e.target.value; e.target.blur(); renderShortlist(); };
   sb.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
   sb.querySelectorAll("[data-rk]").forEach(b => b.onclick = () => moveRank(b.closest("tr").dataset.tid, +b.dataset.rk));
+  sb.querySelectorAll("[data-clrvisit]").forEach(b => b.onclick = () => { const id = b.closest("tr").dataset.tid; setTrack(id, { visitAt: null }); renderShortlist(); toast("Visit date removed"); });
   sb.querySelectorAll("tr[data-tid] [data-f]").forEach(el => {
     const id = el.closest("tr").dataset.tid, f = el.dataset.f;
     if (el.tagName === "TEXTAREA") { const fit = () => { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }; fit(); el.oninput = fit; }
@@ -2584,7 +2588,7 @@ function renderTodos(){
           <div class="vdate"><span>${d.toLocaleDateString("en-GB", { weekday: "short" })}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString("en-GB", { month: "short" })}</span></div>
           <div class="vmain"><div class="vtime">${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}${d.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10) ? ' <span class="badge b-or">Today</span>' : ""}</div>${flat(a)}
             <div class="sub">${t.contact ? "☎ " + esc(t.contact) : ""}</div>
-            <div class="vact"><button class="btn sm" data-vis="${esc(a.id)}">✓ Mark as visited</button><a class="btn sec sm" href="${icsFor(a, t)}" download="visit-${esc(a.letter || "flat")}.ics">Add to calendar</a><a class="btn sec sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address || "")}" target="_blank" rel="noopener">Directions ↗</a></div></div>
+            <div class="vact"><button class="btn sm" data-vis="${esc(a.id)}">✓ Mark as visited</button><button class="btn sec sm" data-unvis="${esc(a.id)}">Remove visit</button><a class="btn sec sm" href="${icsFor(a, t)}" download="visit-${esc(a.letter || "flat")}.ics">Add to calendar</a><a class="btn sec sm" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a.address || "")}" target="_blank" rel="noopener">Directions ↗</a></div></div>
         </div>`; }).join("") : `<div class="empty sm">No visits planned. Set a visit time in the Shortlist.</div>`}
       </div>
       <div class="tcol wide">
@@ -2594,6 +2598,7 @@ function renderTodos(){
       </div>
     </div>`;
   box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => { setView("overview"); openDetail(b.dataset.open); });
+  box.querySelectorAll("[data-unvis]").forEach(b => b.onclick = () => { const id = b.dataset.unvis, old = tr(id); setTrack(id, { visitAt: null, status: old.status === "visit" ? "full" : old.status }); renderShortlist(); renderTodos(); toast(old.status === "visit" ? "Visit removed, status set to Visits fully booked" : "Visit removed", "Undo", () => { setTrack(id, { visitAt: old.visitAt, status: old.status }); renderShortlist(); renderTodos(); }); });
   box.querySelectorAll("[data-vis]").forEach(b => b.onclick = () => { const id = b.dataset.vis; setTrack(id, { status: "visited" }); renderShortlist(); renderTodos(); renderVisited(); toast("Marked as visited. Add your review in the Visited tab", "Open Visited", () => setView("visited")); });
   box.querySelectorAll("[data-st]").forEach(el => el.onchange = () => { const id = el.dataset.st; el.blur(); setTrack(id, { status: el.value }); renderShortlist(); renderTodos(); toast("Status updated"); });
 }
