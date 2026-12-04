@@ -1058,6 +1058,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .vin{display:flex;align-items:center;gap:2px}
   .vclr{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;border-radius:6px}
   .vclr:hover{color:var(--r);background:var(--r-soft)}
+  .lhr{display:flex;gap:8px;align-items:center}
+  .ovf{font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--hair);border-radius:99px;background:#fff;color:var(--ink2);max-width:170px}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1144,7 +1146,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     <aside class="side">
       <div class="scroll" id="scroll">
         <div id="listview">
-          <div class="lh"><h2>Options<small id="count"></small></h2><button class="btn sec sm" id="addbtn2">+ Add</button></div>
+          <div class="lh"><h2>Options<small id="count"></small></h2><div class="lhr"><select id="ovf" class="ovf" aria-label="Filter by status"></select><button class="btn sec sm" id="addbtn2">+ Add</button></div></div>
           <div id="cards"></div>
           <div class="removedbar" id="removedbar"></div>
         </div>
@@ -1808,6 +1810,10 @@ function applyStatus(){
   }
 }
 const ranked = list => { const pos = id => { const i = rankOrder.indexOf(id); return i < 0 ? 1e6 : i; }; return list.slice().sort((x, y) => pos(x.id) - pos(y.id) || scoreOf(y) - scoreOf(x) || (x.rentGross || 1e9) - (y.rentGross || 1e9)); };
+let ovFilter = store.get("luzern-ov-filter", "play");
+const ovStatus = a => (track[a.id] || {}).status || "new";
+const inPlay = a => !["discarded", "rejected"].includes(ovStatus(a));
+const OVIEW = () => LIVE().filter(a => ovFilter === "all" ? true : ovFilter === "play" ? inPlay(a) : ovStatus(a) === ovFilter);
 const rankNo = id => { const i = ranked(LIVE()).findIndex(a => a.id === id); return i < 0 ? null : i + 1; };
 function moveRank(id, to){
   const order = ranked(LIVE()).map(a => a.id); const i = order.indexOf(id); if (i < 0) return;
@@ -1873,7 +1879,7 @@ const ICON = {
 let current = null, detailFrom = null, tempPin = null;
 const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
-const PAGE_VERSION = "4 Dec 14:10";
+const PAGE_VERSION = "4 Dec 14:40";
 $("#updated").insertAdjacentHTML("afterend", ` <span style="font-size:13px;color:var(--muted)">· page ${PAGE_VERSION}</span>`);
 // tell the viewer when a newer version of this page has been published (phones like to keep old copies)
 async function checkVersion(){
@@ -1941,7 +1947,7 @@ if (HAS_MAP) {
 
 function layoutPins(){
   // Group pins that would overlap on screen at the current zoom, then spread each group side by side
-  const pts = LIVE().filter(a => a.lat != null).map(a => ({ a, p: map.latLngToContainerPoint([a.lat, a.lng]) }));
+  const pts = OVIEW().filter(a => a.lat != null).map(a => ({ a, p: map.latLngToContainerPoint([a.lat, a.lng]) }));
   const groups = [];
   pts.sort((x, y) => x.p.x - y.p.x).forEach(o => {
     const g = groups.find(g => g.some(m => Math.abs(m.p.x - o.p.x) < 135 && Math.abs(m.p.y - o.p.y) < 40));
@@ -1960,7 +1966,7 @@ function drawMarkers(fit){
   if (!HAS_MAP) return;
   layoutPins();
   Object.values(markers).forEach(m => m.remove()); markers = {};
-  LIVE().filter(a => a.lat != null).forEach(a => {
+  OVIEW().filter(a => a.lat != null).forEach(a => {
     const m = L.marker([a.lat, a.lng], { icon: L.divIcon({ html: pinHtml(a), className: "", iconSize: [0,0] }), riseOnHover: true, zIndexOffset: a.id === current ? 1000 : 0 }).addTo(map);
     m.bindTooltip(`<div class="hovercard">${cover(a) ? `<img src="${esc(cover(a))}" alt="">` : ""}<div><b>${a.letter} · ${chf(a.rentGross)}</b><span>${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${scoreOf(a)}/7 criteria met${a.approx ? " · approx. location" : ""}</span></div></div>`,
       { direction: "top", offset: [a._dx || 0, -46], className: "hc", opacity: 1 });
@@ -1971,7 +1977,7 @@ function drawMarkers(fit){
   });
   if (tempPin && markers[current]) clearTemp();
   if (fit) {
-    const pts = LIVE().filter(a => a.lat != null).map(a => [a.lat, a.lng]).concat([LUZERN_HB]);
+    const pts = OVIEW().filter(a => a.lat != null).map(a => [a.lat, a.lng]).concat([LUZERN_HB]);
     map.fitBounds(L.latLngBounds(pts).pad(0.35));
   }
 }
@@ -1984,7 +1990,11 @@ function scoreDots(a){
   return `<div class="score">${ORDER.map(k => `<i class="dot d-${j[k]}" title="${RULES[k].label}"></i>`).join("")}<span>${scoreOf(a)}/7 criteria</span></div>`;
 }
 function renderCards(){
-  const list = ranked(LIVE());
+  const list = ranked(OVIEW());
+  const all = LIVE(), cnt = {}; all.forEach(a => cnt[ovStatus(a)] = (cnt[ovStatus(a)] || 0) + 1);
+  $("#ovf").innerHTML = `<option value="play">Still in play (${all.filter(inPlay).length})</option><option value="all">All shortlisted (${all.length})</option>` + TSTAT.filter(([k]) => cnt[k]).map(([k, l]) => `<option value="${k}">${l} (${cnt[k]})</option>`).join("");
+  if (![...$("#ovf").options].some(o => o.value === ovFilter)) ovFilter = "play";
+  $("#ovf").value = ovFilter;
   $("#count").textContent = list.length;
   $("#cards").innerHTML = list.map(a => `
     <div class="card" data-id="${a.id}">
@@ -1994,7 +2004,7 @@ function renderCards(){
         <h3>${esc(a.title)}</h3>
         <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
         ${scoreDots(a)}
-        <div class="badges">${badge(a)}${a.furnished ? '<span class="badge b-blue">Furnished</span>' : ""}${a.plans && a.plans.length ? '<span class="badge b-blue">Floor plan</span>' : ""}${favs.has(a.id) ? '<span class="badge b-or">♥ Shortlisted</span>' : ""}</div>
+        <div class="badges">${badge(a)}${a.furnished ? '<span class="badge b-blue">Furnished</span>' : ""}${a.plans && a.plans.length ? '<span class="badge b-blue">Floor plan</span>' : ""}<span class="badge pill2 ${TS[ovStatus(a)].c}">${TS[ovStatus(a)].l}</span></div>
       </div>
     </div>`).join("") || `<div style="padding:30px 22px;color:var(--muted);font-size:14px">Nothing shortlisted. Shortlist flats with ♥ in the Scout tab and they appear here.</div>`;
   document.querySelectorAll(".card").forEach(c => {
@@ -2819,6 +2829,7 @@ const sync = (() => {
   return { mark, addListing, pull, saveListing, saveRank, upsertAction, deleteAction, actionsReady: () => actsOk, signedIn: () => !!user, saveTrack, saveReview, who: () => user ? (/mil/i.test(user.email) ? "Mile" : /max/i.test(user.email) ? "Max" : user.email.split("@")[0]) : "" };
 })();
 
+$("#ovf").onchange = e => { ovFilter = e.target.value; store.set("luzern-ov-filter", ovFilter); if (current) closeDetail(); refresh(true); };
 applyStatus();
 refresh(true);
 </script>
