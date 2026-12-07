@@ -1060,6 +1060,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .vclr:hover{color:var(--r);background:var(--r-soft)}
   .lhr{display:flex;gap:8px;align-items:center}
   .ovf{font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--hair);border-radius:99px;background:#fff;color:var(--ink2);max-width:170px}
+  .nr{font-size:11.5px;color:var(--muted);white-space:nowrap}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1814,11 +1815,15 @@ let ovFilter = store.get("luzern-ov-filter", "play");
 const ovStatus = a => (track[a.id] || {}).status || "new";
 const inPlay = a => !["discarded", "rejected"].includes(ovStatus(a));
 const OVIEW = () => LIVE().filter(a => ovFilter === "all" ? true : ovFilter === "play" ? inPlay(a) : ovStatus(a) === ovFilter);
-const rankNo = id => { const i = ranked(LIVE()).findIndex(a => a.id === id); return i < 0 ? null : i + 1; };
+// only flats still in play get a rank; discarded, rejected and off-market ones are "Not ranked"
+const rankable = a => inPlay(a) && !isGone(a);
+const RANKED = () => ranked(LIVE().filter(rankable));
+const rankNo = id => { const i = RANKED().findIndex(a => a.id === id); return i < 0 ? null : i + 1; };
+const rankCmp = (x, y) => (rankNo(x.id) ?? 1e6) - (rankNo(y.id) ?? 1e6);
 function moveRank(id, to){
-  const order = ranked(LIVE()).map(a => a.id); const i = order.indexOf(id); if (i < 0) return;
+  const order = RANKED().map(a => a.id); const i = order.indexOf(id); if (i < 0) return;
   order.splice(i, 1); const j = to === "top" ? 0 : to === "bottom" ? order.length : Math.max(0, Math.min(order.length, i + to));
-  order.splice(j, 0, id); rankOrder = order; store.set("luzern-rank", rankOrder); sync.saveRank(rankOrder); refresh();
+  order.splice(j, 0, id); rankOrder = order.concat(rankOrder.filter(x => !order.includes(x))); store.set("luzern-rank", rankOrder); sync.saveRank(rankOrder); refresh();
 }
 if (!store.get("luzern-seeded-v1", false)) { BASE.concat(added.filter(a => !isScout(a))).filter(a => !removed.has(a.id)).forEach(a => favs.add(a.id)); store.set("luzern-seeded-v1", true); store.set("luzern-favs", [...favs]); }
 const LIVE = () => ALL().filter(a => !removed.has(a.id));
@@ -1879,7 +1884,7 @@ const ICON = {
 let current = null, detailFrom = null, tempPin = null;
 const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
-const PAGE_VERSION = "4 Dec 14:40";
+const PAGE_VERSION = "7 Dec 18:15";
 $("#updated").insertAdjacentHTML("afterend", ` <span style="font-size:13px;color:var(--muted)">· page ${PAGE_VERSION}</span>`);
 // tell the viewer when a newer version of this page has been published (phones like to keep old copies)
 async function checkVersion(){
@@ -1990,7 +1995,7 @@ function scoreDots(a){
   return `<div class="score">${ORDER.map(k => `<i class="dot d-${j[k]}" title="${RULES[k].label}"></i>`).join("")}<span>${scoreOf(a)}/7 criteria</span></div>`;
 }
 function renderCards(){
-  const list = ranked(OVIEW());
+  const list = OVIEW().sort(rankCmp);
   const all = LIVE(), cnt = {}; all.forEach(a => cnt[ovStatus(a)] = (cnt[ovStatus(a)] || 0) + 1);
   $("#ovf").innerHTML = `<option value="play">Still in play (${all.filter(inPlay).length})</option><option value="all">All shortlisted (${all.length})</option>` + TSTAT.filter(([k]) => cnt[k]).map(([k, l]) => `<option value="${k}">${l} (${cnt[k]})</option>`).join("");
   if (![...$("#ovf").options].some(o => o.value === ovFilter)) ovFilter = "play";
@@ -2000,7 +2005,7 @@ function renderCards(){
     <div class="card" data-id="${a.id}">
       <div class="imgw">${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph" style="width:112px;height:88px">⌂</div>`}${letterEl(a)}</div>
       <div>
-        <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small><span class="rk">#${rankNo(a.id)}</span></div>
+        <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small><span class="rk">${rankNo(a.id) ? "#" + rankNo(a.id) : "Not ranked"}</span></div>
         <h3>${esc(a.title)}</h3>
         <div class="meta">${a.rooms ?? "?"} rooms${a.size ? " · " + a.size + " m²" : ""} · ${availText(a)}</div>
         ${scoreDots(a)}
@@ -2492,7 +2497,7 @@ const ago = iso => { if (!iso) return ""; const m = Math.round((Date.now() - new
 function renderShortlist(){
   const ae = document.activeElement;
   if (ae && $("#shortlist").contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName) && $("#shortlist").classList.contains("on")) { renderShortlist.pending = true; return; }
-  const all = ranked(ALL().filter(a => favs.has(a.id) && !removed.has(a.id)));
+  const all = ALL().filter(a => favs.has(a.id) && !removed.has(a.id)).sort(rankCmp);
   $("#cnt-short").textContent = all.length || "";
   const warn = !sync.signedIn() ? `<div class="warnbox">You're not signed in, so changes here stay in this browser. Use “Sign in to share” at the top to sync them with Mile.</div>` : "";
   if (!all.length) { $("#shortbody").innerHTML = warn + `<div class="empty">Nothing shortlisted yet. Tap ♥ on a flat in the Scout tab to shortlist it.</div>`; return; }
@@ -2503,7 +2508,7 @@ function renderShortlist(){
   if (trackSort === "due") list = list.slice().sort((x, y) => (tr(x.id).due || "9").localeCompare(tr(y.id).due || "9"));
   if (trackSort === "status") list = list.slice().sort((x, y) => TSTAT.findIndex(t => t[0] === st(y)) - TSTAT.findIndex(t => t[0] === st(x)));
   const upcoming = all.filter(a => tr(a.id).visitAt && tr(a.id).visitAt >= new Date().toISOString().slice(0, 16) && !["discarded", "rejected"].includes(st(a))).sort((x, y) => tr(x.id).visitAt.localeCompare(tr(y.id).visitAt));
-  const pos = id => all.findIndex(a => a.id === id) + 1;
+  const pos = id => rankNo(id), nRanked = RANKED().length;
   $("#shortbody").innerHTML = warn + `
     <div class="tfun">
       <button class="tchip ${trackFilter === "all" ? "on" : ""}" data-tf="all">All <b>${all.length}</b></button>
@@ -2517,7 +2522,7 @@ function renderShortlist(){
       <thead><tr><th>#</th><th>Flat</th><th>Status</th><th>Visit</th><th>Contact</th><th>Comments</th></tr></thead>
       <tbody>${list.map(a => { const t = tr(a.id), s = TS[st(a)], late = t.due && t.due < today() && !["discarded", "rejected", "accepted"].includes(st(a)); return `
         <tr data-tid="${esc(a.id)}" class="${["discarded", "rejected"].includes(st(a)) ? "dead" : ""}">
-          <td data-l="Rank" class="rkc"><b>${pos(a.id)}</b>${trackSort === "rank" && trackFilter === "all" ? `<span class="rka"><button class="rbtn sm" data-rk="-1" ${pos(a.id) === 1 ? "disabled" : ""} title="Move up">↑</button><button class="rbtn sm" data-rk="1" ${pos(a.id) === all.length ? "disabled" : ""} title="Move down">↓</button></span>` : ""}</td>
+          <td data-l="Rank" class="rkc">${pos(a.id) ? `<b>${pos(a.id)}</b>${trackSort === "rank" && (trackFilter === "all" || trackFilter === "open") ? `<span class="rka"><button class="rbtn sm" data-rk="-1" ${pos(a.id) === 1 ? "disabled" : ""} title="Move up">↑</button><button class="rbtn sm" data-rk="1" ${pos(a.id) === nRanked ? "disabled" : ""} title="Move down">↓</button></span>` : ""}` : `<span class="nr">Not ranked</span>`}</td>
           <td data-l="Flat" class="flc"><div class="flw"><button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${chf(a.rentGross)}</b> · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}<br><small>${esc((a.address || a.title).split(",")[0])}${isGone(a) ? " · off market" : ""}</small></span></button><a class="lk" href="${esc(a.url)}" target="_blank" rel="noopener" title="Open listing">↗</a></div></td>
           <td data-l="Status"><select class="tst ${s.c}" data-f="status">${TSTAT.map(([k, l]) => `<option value="${k}" ${st(a) === k ? "selected" : ""}>${l}</option>`).join("")}</select></td>
           <td data-l="Visit"><div class="vin"><input type="datetime-local" data-f="visitAt" value="${esc(t.visitAt || "")}">${t.visitAt ? `<button class="vclr" data-clrvisit title="Remove visit date">×</button>` : ""}</div></td>
@@ -2570,7 +2575,7 @@ function renderTodos(){
   const acts = list.filter(a => ACTION[st(a)] && !(st(a) === "visit")).concat(missed);
   const overdue = acts.filter(a => tr(a.id).due && tr(a.id).due < td);
   const prio = a => overdue.includes(a) ? 0 : missed.includes(a) ? 1.5 : ACTION[st(a)].pr;
-  acts.sort((x, y) => prio(x) - prio(y) || (tr(x.id).due || "9").localeCompare(tr(y.id).due || "9") || rankNo(x.id) - rankNo(y.id));
+  acts.sort((x, y) => prio(x) - prio(y) || (tr(x.id).due || "9").localeCompare(tr(y.id).due || "9") || rankCmp(x, y));
   const doing = acts.filter(a => prio(a) <= 5), waiting = acts.filter(a => prio(a) > 5);
   $("#cnt-todo").textContent = doing.length || ""; $("#cnt-todo").classList.toggle("new", overdue.length > 0);
   const flat = a => `<button class="fl" data-open="${esc(a.id)}">${letterEl(a)}<span><b>${esc((a.address || a.title).split(",")[0])}</b><br><small>${chf(a.rentGross)} · ${a.rooms ?? "?"} rm${a.size ? " · " + a.size + " m²" : ""}</small></span></button>`;
@@ -2632,7 +2637,7 @@ function renderVisited(){
   const box = $("#visbody"); if (!box) return;
   const ae = document.activeElement; if (ae && box.contains(ae) && ae.tagName === "TEXTAREA") { renderVisited.pending = true; return; }
   const me = (sync.who() || "").toLowerCase();
-  const list = ANY().filter(a => favs.has(a.id) && wasVisited(a)).sort((x, y) => (avgScore(y.id) ?? -1) - (avgScore(x.id) ?? -1) || rankNo(x.id) - rankNo(y.id));
+  const list = ANY().filter(a => favs.has(a.id) && wasVisited(a)).sort((x, y) => (avgScore(y.id) ?? -1) - (avgScore(x.id) ?? -1) || rankCmp(x, y));
   $("#cnt-vis").textContent = list.length || "";
   if (!list.length) { box.innerHTML = `<div class="empty">No visited flats yet. When a flat's status in the Shortlist becomes “Visited – follow up”, it appears here.</div>`; return; }
   box.innerHTML = (me === "max" || me === "mile" ? "" : `<div class="warnbox">${sync.signedIn() ? "Your login isn't recognised as Max or Mile, so both columns are editable." : "Sign in so your review is saved under your name and synced. Until then both columns are editable in this browser."}</div>`)
