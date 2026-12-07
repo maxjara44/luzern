@@ -1061,6 +1061,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .lhr{display:flex;gap:8px;align-items:center}
   .ovf{font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--hair);border-radius:99px;background:#fff;color:var(--ink2);max-width:170px}
   .nr{font-size:11.5px;color:var(--muted);white-space:nowrap}
+  .grip{position:absolute;left:-2px;top:50%;transform:translateY(-50%);color:#c7c7cc;font-size:13px;letter-spacing:-3px;cursor:grab;padding:10px 4px;touch-action:none;user-select:none}
+  .card.dr:hover .grip{color:var(--muted)}
+  .card.dragging{opacity:.4}
+  .card.dropb{box-shadow:inset 0 3px 0 var(--blue)}.card.dropa{box-shadow:inset 0 -3px 0 var(--blue)}
+  .stbox{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:var(--bg2);display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+  .stl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .stv b{font-weight:600}.stc{color:var(--ink2);white-space:pre-wrap;overflow-wrap:anywhere}
   .empty{padding:40px 24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed var(--hair);border-radius:var(--rad)}
   details.dis{margin-top:22px}details.dis summary{cursor:pointer;color:var(--muted);font-size:13px}
   .lcard{background:#fff;border:1px solid var(--hair2);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:22px;margin-bottom:14px}
@@ -1884,7 +1891,7 @@ const ICON = {
 let current = null, detailFrom = null, tempPin = null;
 const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
-const PAGE_VERSION = "7 Dec 18:15";
+const PAGE_VERSION = "7 Dec 23:00";
 $("#updated").insertAdjacentHTML("afterend", ` <span style="font-size:13px;color:var(--muted)">· page ${PAGE_VERSION}</span>`);
 // tell the viewer when a newer version of this page has been published (phones like to keep old copies)
 async function checkVersion(){
@@ -2002,7 +2009,7 @@ function renderCards(){
   $("#ovf").value = ovFilter;
   $("#count").textContent = list.length;
   $("#cards").innerHTML = list.map(a => `
-    <div class="card" data-id="${a.id}">
+    <div class="card ${rankNo(a.id) ? "dr" : ""}" data-id="${a.id}" ${rankNo(a.id) ? 'draggable="true"' : ""}>${rankNo(a.id) ? '<span class="grip" title="Drag to change our ranking">⋮⋮</span>' : ""}
       <div class="imgw">${cover(a) ? `<img src="${esc(cover(a))}" alt="" loading="lazy">` : `<div class="ph" style="width:112px;height:88px">⌂</div>`}${letterEl(a)}</div>
       <div>
         <div class="price">${dot(judge(a).rent)}${chf(a.rentGross)} <small>/ month</small><span class="rk">${rankNo(a.id) ? "#" + rankNo(a.id) : "Not ranked"}</span></div>
@@ -2012,6 +2019,27 @@ function renderCards(){
         <div class="badges">${badge(a)}${a.furnished ? '<span class="badge b-blue">Furnished</span>' : ""}${a.plans && a.plans.length ? '<span class="badge b-blue">Floor plan</span>' : ""}<span class="badge pill2 ${TS[ovStatus(a)].c}">${TS[ovStatus(a)].l}</span></div>
       </div>
     </div>`).join("") || `<div style="padding:30px 22px;color:var(--muted);font-size:14px">Nothing shortlisted. Shortlist flats with ♥ in the Scout tab and they appear here.</div>`;
+  // drag & drop ranking (mouse: HTML5 drag; touch: press and hold the ⋮⋮ grip)
+  let dragId = null;
+  const dropAt = (targetId, after) => {
+    if (!dragId || dragId === targetId || !rankNo(targetId)) return;
+    const order = RANKED().map(a => a.id).filter(x => x !== dragId);
+    let j = order.indexOf(targetId) + (after ? 1 : 0);
+    order.splice(j, 0, dragId); rankOrder = order.concat(rankOrder.filter(x => !order.includes(x)));
+    store.set("luzern-rank", rankOrder); sync.saveRank(rankOrder); refresh(); toast("Ranking updated");
+  };
+  const clearMarks = () => document.querySelectorAll(".card.dropb,.card.dropa,.card.dragging").forEach(c => c.classList.remove("dropb", "dropa", "dragging"));
+  document.querySelectorAll(".card.dr").forEach(c => {
+    c.addEventListener("dragstart", e => { dragId = c.dataset.id; c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", dragId); } catch (x) {} });
+    c.addEventListener("dragend", () => { clearMarks(); dragId = null; });
+    c.addEventListener("dragover", e => { if (!dragId) return; e.preventDefault(); const r = c.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2; document.querySelectorAll(".card.dropb,.card.dropa").forEach(x => x.classList.remove("dropb", "dropa")); c.classList.add(after ? "dropa" : "dropb"); });
+    c.addEventListener("drop", e => { e.preventDefault(); const r = c.getBoundingClientRect(); const id = dragId; clearMarks(); dropAt(c.dataset.id, e.clientY > r.top + r.height / 2); dragId = null; });
+    const g = c.querySelector(".grip");
+    g.addEventListener("click", e => e.stopPropagation());
+    g.addEventListener("touchstart", e => { dragId = c.dataset.id; c.classList.add("dragging"); e.preventDefault(); }, { passive: false });
+    g.addEventListener("touchmove", e => { e.preventDefault(); const t = e.touches[0], el = document.elementFromPoint(t.clientX, t.clientY), tc = el && el.closest(".card.dr"); document.querySelectorAll(".card.dropb,.card.dropa").forEach(x => x.classList.remove("dropb", "dropa")); if (tc && tc.dataset.id !== dragId) { const r = tc.getBoundingClientRect(); tc.classList.add(t.clientY > r.top + r.height / 2 ? "dropa" : "dropb"); } }, { passive: false });
+    g.addEventListener("touchend", () => { const tc = document.querySelector(".card.dropa,.card.dropb"); const after = tc && tc.classList.contains("dropa"); clearMarks(); if (tc) dropAt(tc.dataset.id, after); dragId = null; });
+  });
   document.querySelectorAll(".card").forEach(c => {
     c.onclick = () => openDetail(c.dataset.id);
     c.onmouseenter = () => markers[c.dataset.id] && markers[c.dataset.id].openTooltip();
@@ -2106,6 +2134,18 @@ function openDetail(id, from){
         </div>
         <button class="favb ${favs.has(a.id)?"on":""}" id="favb" title="Shortlist">${ICON.heart}</button>
       </div>
+      ${(() => { const t = tr(a.id), sk = t.status || "new", r = rv(a.id), av = avgScore(a.id), dec = (r.shared || {}).decision;
+        if (!favs.has(a.id)) return "";
+        return `<div class="stbox">
+          <div class="stl"><span class="${TS[sk].c} pill2">${TS[sk].l}</span>${rankNo(a.id) ? `<span class="muted">Rank #${rankNo(a.id)}</span>` : `<span class="muted">Not ranked</span>`}${av != null ? `<span class="muted">· ${String(Math.round(av * 10) / 10)} / 10 avg</span>` : ""}${dec && dec !== "undecided" ? `<span class="muted">· ${dec === "apply" ? "We'll apply" : "Not applying"}</span>` : ""}</div>
+          ${t.visitAt ? `<div class="stv">${["visited", "applied", "accepted"].includes(sk) || new Date(t.visitAt) < new Date() ? "Visited" : "Visit planned"}: <b>${esc(fmtWhen(t.visitAt))}</b></div>` : ""}
+          ${t.contact ? `<div class="stv">Contact: ${esc(t.contact)}</div>` : ""}
+          ${t.next ? `<div class="stv">Next step: ${esc(t.next)}</div>` : ""}
+          ${t.comments ? `<div class="stc">${esc(t.comments)}</div>` : ""}
+          ${PEOPLE.filter(([k]) => (r[k] || {}).text || (r[k] || {}).score != null).map(([k, n]) => `<div class="stc"><b>${n}${(r[k] || {}).score != null ? " · " + r[k].score + "/10" : ""}:</b> ${esc((r[k] || {}).text || "")}</div>`).join("")}
+          ${(r.shared || {}).requirements ? `<div class="stc"><b>Application needs:</b> ${esc(r.shared.requirements)}</div>` : ""}
+          <div class="stl"><button class="linkbtn" data-goto="shortlist">Edit in Shortlist</button>${["visited", "applied", "accepted", "rejected", "discarded"].includes(sk) ? ` · <button class="linkbtn" data-goto="visited">Review in Visited</button>` : ""}</div>
+        </div>`; })()}
       <div class="pb">
         <div>
           <div class="big">${chf(a.rentGross)} <small>/ month</small></div>
@@ -2143,6 +2183,7 @@ function openDetail(id, from){
   $("#back").onclick = closeDetail;
   $("#favb").onclick = () => { toggleFav(a.id); $("#favb").classList.toggle("on", favs.has(a.id)); };
   $("#rmb").onclick = () => askRemove(a.id);
+  d.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => setView(b.dataset.goto));
   drawMarkers(); clearTemp();
   if (HAS_MAP && a.lat != null && !markers[a.id]) {
     tempPin = L.marker([a.lat, a.lng], { icon: L.divIcon({ html: pinHtml(Object.assign({}, a, { _temp: true, _dx: 0 })), className: "", iconSize: [0,0] }), zIndexOffset: 2000 }).addTo(map);
