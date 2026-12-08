@@ -1281,7 +1281,7 @@ const TARGET_MOVE = "2027-03-01";
 const RETIRED_LETTERS = ["B"]; // letters of options deleted from the list — never reused
 const LUZERN_HB = [47.0502, 8.3102];
 const RULES = {
-  rent:  { label: "Rent", text: "≤ CHF 2,600 good · ≤ 3,000 ok · above too high" },
+  rent:  { label: "Rent", text: "≤ CHF 3,000 good · ≤ 3,300 ok · above too high" },
   rooms: { label: "Rooms", text: "3.5 rooms or more" },
   balcony: { label: "Balcony", text: "Yes" },
   view:  { label: "Views", text: "Yes" },
@@ -1866,7 +1866,7 @@ function judge(a){
     move = diff > 31 ? "r" : diff > 0 ? "y" : diff >= -31 ? "g" : "y";
   } else if (a.availType === "imm" || a.availType === "arr") move = "y";
   return {
-    rent: a.rentGross == null ? "n" : a.rentGross <= 2600 ? "g" : a.rentGross <= 3000 ? "y" : "r",
+    rent: a.rentGross == null ? "n" : a.rentGross <= 3000 ? "g" : a.rentGross <= 3300 ? "y" : "r",
     rooms: a.rooms == null ? "n" : a.rooms >= 3.5 ? "g" : "r",
     balcony: a.balcony == null ? "n" : a.balcony ? "g" : "r",
     view: a.view == null ? "n" : a.view ? "g" : "r",
@@ -1891,7 +1891,7 @@ const ICON = {
 let current = null, detailFrom = null, tempPin = null;
 const clearTemp = () => { if (tempPin) { tempPin.remove(); tempPin = null; } };
 $("#updated").textContent = UPDATED;
-const PAGE_VERSION = "7 Dec 23:00";
+const PAGE_VERSION = "8 Dec 11:40";
 $("#updated").insertAdjacentHTML("afterend", ` <span style="font-size:13px;color:var(--muted)">· page ${PAGE_VERSION}</span>`);
 // tell the viewer when a newer version of this page has been published (phones like to keep old copies)
 async function checkVersion(){
@@ -2118,7 +2118,7 @@ function openDetail(id, from){
   $("#listview").style.display = "none";
   const d = $("#detail"); d.classList.add("on");
   const j = judge(a);
-  const rentPill = { g: ["p-g","Within budget"], y: ["p-y","Above CHF 2,600"], r: ["p-r","Over CHF 3,000"], n: ["p-n","Rent unknown"] }[j.rent];
+  const rentPill = { g: ["p-g","Within budget"], y: ["p-y","Above CHF 3,000"], r: ["p-r","Over CHF 3,300"], n: ["p-n","Rent unknown"] }[j.rent];
   d.innerHTML = `
     <button class="back" id="back">${ICON.left.replace('<svg','<svg width="13" height="13"')} ${detailFrom === "scout" ? "Back to Scout" : "All options"}</button>
     <div class="gallery" id="gal"></div>
